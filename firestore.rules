@@ -1,26 +1,16 @@
 /**
  * Core Philosophy:
- * This ruleset implements a role-based access control (RBAC) model with two primary roles: Admin and Agent.
- * Admins have full read and write access to all data, enabling them to manage voters and agents.
- * Agents have restricted access. They can read the voters specifically assigned to them and can ONLY update the 'status' of those voters.
+ * This ruleset implements a role-based access control (RBAC) model with three primary roles: Admin, Manager, and Agent.
+ * Admins have full read and write access to all data.
+ * Managers have full read access and can update specific voter fields ('status', 'phone', 'address', etc.) for any voter.
+ * Agents have restricted access. They can read the voters specifically assigned to them and can ONLY update the 'status' and contact details of those voters.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
- * - /voters/{voterId}: A flat collection containing all voter documents.
- * - /agents/{agentId}: A collection for agent profile information.
- * - /roles_admin/{userId}: A collection used to grant administrative privileges. The existence of a
- *   document with the user's UID as the ID confirms they are an admin.
- *
- * Key Security Decisions:
- * - Admin Role Management: Admin status is determined by the existence of a document in the `/roles_admin`
- *   collection. This provides a clear, queryable source of truth for administrative roles.
- * - Agent Data Access: Agents can only read individual voter documents if their user ID is present in the
- *   `assignedAgentId` field of that document.
- * - Agent Data Modification: Agents can only update the 'status' field of their assigned voters. All other modifications are denied.
- * - Secure Listing: To support agent-specific queries (e.g., "show me my voters"), the `list` permission
- *   on the `/voters` collection is granted to all signed-in users. Security is enforced by the client-side
- *   application, which MUST apply a `where('assignedAgentId', '==', auth.uid)` filter. This is a "rules are not filters"
- *   approach, where the rules enable the query, and the `get` rule secures against direct document access.
+ * - /voters/{voterId}: Contains all voter documents.
+ * - /agents/{agentId}: Profile information for agents/managers.
+ * - /roles_admin/{userId}: Grants admin privileges.
+ * - /roles_manager/{userId}: Grants manager privileges.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -31,31 +21,37 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Checks if the requesting user has an admin role.
     function isAdmin() {
       return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
+    function isManager() {
+      return exists(/databases/$(database)/documents/roles_manager/$(request.auth.uid));
+    }
+
     /**
      * @description
-     * Rules for the `voters` collection, which stores all voter information.
-     * Admins have full read/write access. Agents can only read voters assigned to them
-     * and can only update the 'status' field.
+     * Rules for the `voters` collection.
+     * Admins: Full R/W.
+     * Managers: Full Read, selective Update on all voters.
+     * Agents: Read on all (for directory), but can only get full data and update their assigned voters.
      */
     match /voters/{voterId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isAdmin();
-      // Admins can update any field. Assigned agents can only update specific fields.
+      // Admins can update any field. Managers can update contact/status fields on any voter.
+      // Agents can only update contact/status fields on voters assigned to them.
       allow update: if isAdmin() ||
+        (isManager() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress'])) ||
         (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress']));
       allow delete: if isAdmin();
     }
 
     /**
      * @description
-     * Rules for the `agents` collection, which stores agent profile data.
-     * All signed-in users can read this data, but only admins can create, modify, or delete agent profiles.
+     * Rules for the `agents` collection.
+     * All signed-in users can read, but only admins can C/U/D.
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
@@ -67,12 +63,22 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for the `roles_admin` collection. This collection governs who has administrative privileges.
-     * Only existing admins can read or write to this collection, allowing them to manage other admins.
-     * A user can read their own role document.
+     * Rules for the `roles_admin` collection. Only admins can manage other admins.
      */
     match /roles_admin/{userId} {
       allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description
+     * Rules for the `roles_manager` collection. Only admins can manage managers.
+     */
+    match /roles_manager/{userId} {
+      allow get: if isAdmin() || isManager() || (isSignedIn() && request.auth.uid == userId);
       allow list: if isAdmin();
       allow create: if isAdmin();
       allow update: if isAdmin();

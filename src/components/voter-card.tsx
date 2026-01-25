@@ -17,7 +17,12 @@ type VoterCardProps = {
 export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
   const { role, user } = useAuthRole();
 
-  const canEdit = role === 'admin' || (user && user.uid === voter.assignedAgentId);
+  const isPrivileged = role === 'admin' || role === 'manager';
+  const isAssignedAgent = user && user.uid === voter.assignedAgentId;
+  const canEdit = isPrivileged || isAssignedAgent;
+
+  const showDetailedControls = (variant === 'detailed' && canEdit);
+  const showDirectoryEdit = (variant === 'basic' && isPrivileged);
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -67,7 +72,8 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           )}
         </div>
       </CardContent>
-      {variant === 'detailed' && canEdit ? (
+      
+      {showDetailedControls ? (
          <div className="p-4 pt-0 mt-auto border-t">
           <div className="flex items-end justify-between gap-2 mt-4">
             <div className="flex-grow">
@@ -77,12 +83,15 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           </div>
         </div>
       ) : (
-         <div className="p-4 pt-0 mt-auto flex justify-start items-center">
-          {agentName ? (
-            <Badge variant="secondary">Assigned to {agentName}</Badge>
-          ) : (
-             voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
-          )}
+         <div className="p-4 pt-0 mt-auto flex justify-between items-center">
+            <div>
+                {agentName ? (
+                    <Badge variant="secondary">Assigned to {agentName}</Badge>
+                ) : (
+                    voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
+                )}
+            </div>
+            {showDirectoryEdit && <VoterEditDialog voter={voter} />}
         </div>
       )}
     </Card>

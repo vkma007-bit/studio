@@ -73,7 +73,7 @@ export function Header() {
                 </Link>
               </>
             )}
-            {role === 'agent' && (
+            {(role === 'agent' || role === 'manager') && (
               <>
                 <Link
                   href="/my-voters"
@@ -197,7 +197,7 @@ export function Header() {
                   <DropdownMenuSeparator />
                 </>
                )}
-               {role === 'agent' && (
+               {(role === 'agent' || role === 'manager') && (
                 <>
                   <DropdownMenuItem asChild>
                     <Link href="/my-voters">

@@ -138,6 +138,20 @@
         }
       },
       "description": "Manages administrative roles. If a document exists for a user's UID here, they are considered an admin."
+    },
+    "/roles_manager/{userId}": {
+      "schema": {
+        "title": "Manager Role",
+        "type": "object",
+        "description": "A document that grants a user manager privileges. The existence of a document with the user's UID as the ID in this collection is sufficient to grant manager rights.",
+        "properties": {
+          "isManager": {
+            "type": "boolean",
+            "description": "A flag, typically true, to confirm the user's manager status."
+          }
+        }
+      },
+      "description": "Manages manager roles. If a document exists for a user's UID here, they are considered a manager."
     }
   }
 }
