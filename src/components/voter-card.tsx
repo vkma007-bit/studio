@@ -54,18 +54,6 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
       </CardHeader>
       <CardContent className="p-4 pt-0 text-sm flex-grow">
         <div className="space-y-3">
-          {variant === 'detailed' && voter.address && (
-            <div className="flex items-start gap-3">
-              <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">{voter.address}</span>
-            </div>
-          )}
-          {variant === 'detailed' && voter.phone && (
-            <div className="flex items-start gap-3">
-              <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-              <span className="text-muted-foreground">{voter.phone}</span>
-            </div>
-          )}
           {voter.pollingStationName && (
             <div className="flex items-start gap-3">
               <Vote className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
@@ -89,13 +77,12 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           </div>
         </div>
       ) : (
-         <div className="p-4 pt-0 mt-auto flex justify-between items-center">
+         <div className="p-4 pt-0 mt-auto flex justify-start items-center">
           {agentName ? (
             <Badge variant="secondary">Assigned to {agentName}</Badge>
           ) : (
              voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
           )}
-          <Badge variant="outline" className='capitalize'>{voter.status.toLowerCase()}</Badge>
         </div>
       )}
     </Card>
