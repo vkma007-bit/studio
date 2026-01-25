@@ -24,9 +24,9 @@ export function Header() {
   const router = useRouter();
   
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return collection(firestore, 'agents');
-  }, [firestore]);
+  }, [firestore, user]);
 
   const { data: agents } = useCollection<Agent>(agentsQuery);
 
