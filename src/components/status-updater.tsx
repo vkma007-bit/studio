@@ -11,9 +11,22 @@ import {
 import { Badge } from '@/components/ui/badge';
 import type { VoterStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
-export function StatusUpdater({ initialStatus }: { initialStatus: VoterStatus }) {
+export function StatusUpdater({ initialStatus, voterId }: { initialStatus: VoterStatus, voterId: string }) {
   const [status, setStatus] = useState<VoterStatus>(initialStatus);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const handleStatusChange = (newStatus: VoterStatus) => {
+    setStatus(newStatus);
+    const voterRef = doc(firestore, 'voters', voterId);
+    updateDocumentNonBlocking(voterRef, { status: newStatus });
+    toast({ title: "Status Updated", description: `Voter status changed to ${newStatus}` });
+  };
 
   const getBadgeClass = (s: VoterStatus) => {
     switch (s) {
@@ -33,7 +46,7 @@ export function StatusUpdater({ initialStatus }: { initialStatus: VoterStatus })
       <label className="text-xs font-medium text-muted-foreground">Status</label>
       <Select
         value={status}
-        onValueChange={(value: VoterStatus) => setStatus(value)}
+        onValueChange={handleStatusChange}
       >
         <SelectTrigger className="mt-1">
           <SelectValue asChild>

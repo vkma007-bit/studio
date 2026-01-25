@@ -2,7 +2,7 @@
  * Core Philosophy:
  * This ruleset implements a role-based access control (RBAC) model with two primary roles: Admin and Agent.
  * Admins have full read and write access to all data, enabling them to manage voters and agents.
- * Agents have restricted read access, limited to viewing the voters specifically assigned to them. All write operations are denied for Agents.
+ * Agents have restricted access. They can read the voters specifically assigned to them and can ONLY update the 'status' of those voters.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
@@ -16,19 +16,11 @@
  *   collection. This provides a clear, queryable source of truth for administrative roles.
  * - Agent Data Access: Agents can only read individual voter documents if their user ID is present in the
  *   `assignedAgentId` field of that document.
+ * - Agent Data Modification: Agents can only update the `status` field of their assigned voters. All other modifications are denied.
  * - Secure Listing: To support agent-specific queries (e.g., "show me my voters"), the `list` permission
  *   on the `/voters` collection is granted to all signed-in users. Security is enforced by the client-side
  *   application, which MUST apply a `where('assignedAgentId', '==', auth.uid)` filter. This is a "rules are not filters"
  *   approach, where the rules enable the query, and the `get` rule secures against direct document access.
- *
- * Denormalization for Authorization:
- * The `assignedAgentId` field is denormalized onto each `/voters/{voterId}` document. This is critical for
- * performance and security, as it allows rules to check an agent's access to a specific voter
- * with a simple property check, avoiding slow and costly `get()` calls to other documents.
- *
- * Structural Segregation:
- * Roles are managed in a separate `/roles_admin` collection, cleanly segregating authorization
- * concerns from application data in the `/voters` and `/agents` collections.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -47,56 +39,43 @@ service cloud.firestore {
     /**
      * @description
      * Rules for the `voters` collection, which stores all voter information.
-     * Admins have full read/write access. Agents can only read voters assigned to them.
-     * Listing is permitted for all signed-in users to enable client-side queries,
-     * but direct access (`get`) is restricted.
-     * @path /voters/{voterId}
-     * @allow (get) An agent retrieves a voter document where `resource.data.assignedAgentId` matches their UID.
-     * @deny (get) An agent attempts to read a voter document assigned to another agent.
-     * @deny (update) An agent attempts to modify a voter's status.
-     * @principle Enforces field-based authorization for agents and role-based access for admins.
+     * Admins have full read/write access. Agents can only read voters assigned to them
+     * and can only update the 'status' field.
      */
     match /voters/{voterId} {
       allow get: if isAdmin() || (isSignedIn() && resource.data.assignedAgentId == request.auth.uid);
       allow list: if isSignedIn();
       allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      // Admins can update any field. Assigned agents can only update the 'status' field.
+      allow update: if isAdmin() ||
+        (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.keys().hasOnly(['status']));
+      allow delete: if isAdmin();
     }
 
     /**
      * @description
      * Rules for the `agents` collection, which stores agent profile data.
      * All signed-in users can read this data, but only admins can create, modify, or delete agent profiles.
-     * @path /agents/{agentId}
-     * @allow (get) Any authenticated user (agent or admin) can read an agent's profile.
-     * @deny (create) A non-admin user attempts to create a new agent profile.
-     * @principle Manages reference data with public read access and admin-only writes.
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
     /**
      * @description
      * Rules for the `roles_admin` collection. This collection governs who has administrative privileges.
      * Only existing admins can read or write to this collection, allowing them to manage other admins.
-     * @path /roles_admin/{userId}
-     * @allow (create) An existing admin grants admin privileges to another user.
-     * @deny (list) A non-admin user attempts to list all admins.
-     * @deny (delete) A non-admin user attempts to revoke their own or another's admin rights.
-     * @principle Secures role-granting functionality, ensuring only admins can manage administrative access.
      */
     match /roles_admin/{userId} {
       allow get: if isAdmin();
       allow list: if isAdmin();
       allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }

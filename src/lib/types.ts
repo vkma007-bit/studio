@@ -1,20 +1,22 @@
-import type { ImagePlaceholder } from './placeholder-images';
-
 export type VoterStatus = "Not Contacted" | "Contacted" | "Supportive";
 
 export type Voter = {
   id: string;
+  partNo: string;
+  serialNo: string;
   name: string;
-  age: number;
-  gender: "Male" | "Female" | "Other";
+  fatherName: string;
+  gender: 'Male' | 'Female' | 'Other';
   address: string;
   phone: string;
+  age: number;
   assignedAgentId?: string;
   status: VoterStatus;
-  avatar: ImagePlaceholder;
 };
 
 export type Agent = {
   id: string;
   name: string;
+  email: string;
+  phone?: string;
 };

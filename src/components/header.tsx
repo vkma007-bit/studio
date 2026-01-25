@@ -1,5 +1,7 @@
+'use client';
+
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -7,10 +9,31 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getAgents } from '@/lib/data';
+import { useAuthRole } from '@/hooks/use-auth-role';
+import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+import { Agent } from '@/lib/types';
+import { collection } from 'firebase/firestore';
 
-export async function Header() {
-  const agents = await getAgents();
+
+export function Header() {
+  const { user, isUserLoading, role } = useAuthRole();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const router = useRouter();
+  
+  const agentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'agents');
+  }, [firestore]);
+
+  const { data: agents } = useCollection<Agent>(agentsQuery);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -21,12 +44,23 @@ export async function Header() {
             <span className="font-bold font-headline sm:inline-block">VoteLink</span>
           </Link>
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
-            <Link
-              href="/"
-              className="transition-colors hover:text-foreground/80 text-foreground/60"
-            >
-              All Voters
-            </Link>
+            {role === 'admin' && (
+              <Link
+                href="/"
+                className="transition-colors hover:text-foreground/80 text-foreground/60"
+              >
+                All Voters
+              </Link>
+            )}
+            {role === 'agent' && (
+               <Link
+                href="/my-voters"
+                className="transition-colors hover:text-foreground/80 text-foreground/60"
+              >
+                My Voters
+              </Link>
+            )}
+            {role === 'admin' && agents && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -48,9 +82,26 @@ export async function Header() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
           </nav>
         </div>
-        <div className="flex flex-1 items-center justify-end md:hidden">
+        <div className="flex flex-1 items-center justify-end gap-2">
+          {!isUserLoading && (
+            user ? (
+              <Button onClick={handleLogout} variant="ghost" size="sm">
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+            ) : (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/login">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Login
+                </Link>
+              </Button>
+            )
+          )}
+          <div className='md:hidden'>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -87,13 +138,23 @@ export async function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href="/">
-                  <Home className="mr-2 h-4 w-4" />
-                  All Voters
-                </Link>
-              </DropdownMenuItem>
-              {agents.map((agent) => (
+               {role === 'admin' && (
+                <DropdownMenuItem asChild>
+                  <Link href="/">
+                    <Home className="mr-2 h-4 w-4" />
+                    All Voters
+                  </Link>
+                </DropdownMenuItem>
+               )}
+               {role === 'agent' && (
+                <DropdownMenuItem asChild>
+                  <Link href="/my-voters">
+                    <Users className="mr-2 h-4 w-4" />
+                    My Voters
+                  </Link>
+                </DropdownMenuItem>
+               )}
+              {role === 'admin' && agents && agents.map((agent) => (
                 <DropdownMenuItem key={agent.id} asChild>
                   <Link href={`/agents/${agent.id}`}>
                     <Users className="mr-2 h-4 w-4" />
@@ -103,6 +164,7 @@ export async function Header() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
       </div>
     </header>
