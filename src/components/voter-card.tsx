@@ -60,7 +60,7 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
               <span className="text-muted-foreground">{voter.address}</span>
             </div>
           )}
-          {voter.phone && (
+          {variant === 'detailed' && voter.phone && (
             <div className="flex items-start gap-3">
               <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
               <span className="text-muted-foreground">{voter.phone}</span>
