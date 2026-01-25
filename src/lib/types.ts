@@ -12,6 +12,7 @@ export type Voter = {
   age: number;
   assignedAgentId?: string;
   status: VoterStatus;
+  photoUrl?: string;
 };
 
 export type Agent = {

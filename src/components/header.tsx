@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -45,19 +45,27 @@ export function Header() {
           </Link>
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
             {role === 'admin' && (
-              <Link
-                href="/"
-                className="transition-colors hover:text-foreground/80 text-foreground/60"
-              >
-                All Voters
-              </Link>
+              <>
+                <Link
+                  href="/"
+                  className="transition-colors hover:text-foreground/80 text-foreground"
+                >
+                  Admin Dashboard
+                </Link>
+                 <Link
+                  href="/my-voters"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  My Voters
+                </Link>
+              </>
             )}
             {role === 'agent' && (
                <Link
                 href="/my-voters"
-                className="transition-colors hover:text-foreground/80 text-foreground/60"
+                className="transition-colors hover:text-foreground/80 text-foreground"
               >
-                My Voters
+                My Dashboard
               </Link>
             )}
             {role === 'admin' && agents && (
@@ -139,18 +147,26 @@ export function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                {role === 'admin' && (
-                <DropdownMenuItem asChild>
-                  <Link href="/">
-                    <Home className="mr-2 h-4 w-4" />
-                    All Voters
-                  </Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      Admin Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/my-voters">
+                      <Users className="mr-2 h-4 w-4" />
+                      My Voters
+                    </Link>
+                  </DropdownMenuItem>
+                </>
                )}
                {role === 'agent' && (
                 <DropdownMenuItem asChild>
                   <Link href="/my-voters">
-                    <Users className="mr-2 h-4 w-4" />
-                    My Voters
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    My Dashboard
                   </Link>
                 </DropdownMenuItem>
                )}

@@ -5,6 +5,8 @@ import type { Voter } from '@/lib/types';
 import { StatusUpdater } from './status-updater';
 import { Badge } from '@/components/ui/badge';
 import { useAuthRole } from '@/hooks/use-auth-role';
+import { VoterEditDialog } from './edit-voter-dialog';
+import Image from 'next/image';
 
 type VoterCardProps = {
   voter: Voter;
@@ -18,12 +20,16 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="flex flex-row items-start gap-4 p-4 bg-card/50">
-        <Avatar className="h-12 w-12 border-2 border-primary/20">
-          <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>
+        <Avatar className="h-12 w-12 border-2 border-primary/20 relative flex-shrink-0">
+          {voter.photoUrl ? (
+            <Image src={voter.photoUrl} alt={voter.name} fill className="object-cover rounded-full" sizes='48px' />
+          ) : (
+            <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>
+          )}
         </Avatar>
-        <div className="w-full">
-          <CardTitle className="font-headline text-lg">{voter.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">{voter.fatherName}</p>
+        <div className="w-full overflow-hidden">
+          <CardTitle className="font-headline text-lg truncate">{voter.name}</CardTitle>
+          <p className="text-sm text-muted-foreground truncate">{voter.fatherName}</p>
           <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-4 gap-y-1 mt-2">
             <div className="flex items-center gap-1.5">
               <Hash className="h-3 w-3" />
@@ -58,9 +64,14 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           )}
         </div>
       </CardContent>
-      {(variant === 'detailed' || role === 'agent' && variant === 'basic' ) ? (
-        <div className="p-4 pt-0">
-          <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
+      {(variant === 'detailed' || (role === 'agent' && variant === 'basic')) ? (
+         <div className="p-4 pt-0 mt-auto border-t">
+          <div className="flex items-end justify-between gap-2 mt-4">
+            <div className="flex-grow">
+              <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
+            </div>
+            <VoterEditDialog voter={voter} />
+          </div>
         </div>
       ) : (
          <div className="p-4 pt-0 mt-auto flex justify-between items-center">

@@ -53,6 +53,10 @@
             "Contacted",
             "Supportive"
           ]
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Data URL of the voter's photo."
         }
       },
       "required": [

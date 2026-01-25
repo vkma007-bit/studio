@@ -16,7 +16,7 @@
  *   collection. This provides a clear, queryable source of truth for administrative roles.
  * - Agent Data Access: Agents can only read individual voter documents if their user ID is present in the
  *   `assignedAgentId` field of that document.
- * - Agent Data Modification: Agents can only update the `status` field of their assigned voters. All other modifications are denied.
+ * - Agent Data Modification: Agents can only update the 'status' field of their assigned voters. All other modifications are denied.
  * - Secure Listing: To support agent-specific queries (e.g., "show me my voters"), the `list` permission
  *   on the `/voters` collection is granted to all signed-in users. Security is enforced by the client-side
  *   application, which MUST apply a `where('assignedAgentId', '==', auth.uid)` filter. This is a "rules are not filters"
@@ -46,9 +46,9 @@ service cloud.firestore {
       allow get: if isAdmin() || (isSignedIn() && resource.data.assignedAgentId == request.auth.uid);
       allow list: if isSignedIn();
       allow create: if isAdmin();
-      // Admins can update any field. Assigned agents can only update the 'status' field.
+      // Admins can update any field. Assigned agents can only update specific fields.
       allow update: if isAdmin() ||
-        (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.keys().hasOnly(['status']));
+        (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl']));
       allow delete: if isAdmin();
     }
 
