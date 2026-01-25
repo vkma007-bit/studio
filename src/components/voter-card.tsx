@@ -15,7 +15,9 @@ type VoterCardProps = {
 };
 
 export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
-  const { role } = useAuthRole();
+  const { role, user } = useAuthRole();
+
+  const canEdit = role === 'admin' || (user && user.uid === voter.assignedAgentId);
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -64,7 +66,7 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           )}
         </div>
       </CardContent>
-      {(variant === 'detailed' || (role === 'agent' && variant === 'basic')) ? (
+      {variant === 'detailed' && canEdit ? (
          <div className="p-4 pt-0 mt-auto border-t">
           <div className="flex items-end justify-between gap-2 mt-4">
             <div className="flex-grow">
@@ -78,7 +80,7 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
           {agentName ? (
             <Badge variant="secondary">Assigned to {agentName}</Badge>
           ) : (
-            <Badge variant="outline">Unassigned</Badge>
+             voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
           )}
           <Badge variant="outline" className='capitalize'>{voter.status.toLowerCase()}</Badge>
         </div>
