@@ -1,0 +1,120 @@
+'use client';
+import { useState, useMemo, useEffect } from 'react';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuthRole } from '@/hooks/use-auth-role';
+import { VoterCard } from '@/components/voter-card';
+import { Voter, Agent } from '@/lib/types';
+import { collection, query } from 'firebase/firestore';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useRouter } from 'next/navigation';
+
+const ITEMS_PER_PAGE = 12;
+
+export default function DirectoryPage() {
+  const { user, isUserLoading } = useAuthRole();
+  const firestore = useFirestore();
+  const router = useRouter();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  const votersQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'voters'));
+  }, [firestore, user]);
+
+  const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
+
+  const agentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'agents'));
+  }, [firestore, user]);
+
+  const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
+
+  useEffect(() => {
+    if (isUserLoading) return;
+    if (!user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
+  const filteredVoters = useMemo(() => {
+    if (!voters) return [];
+    return voters.filter((voter) =>
+      Object.values(voter).some((value) =>
+        String(value).toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    );
+  }, [voters, searchTerm]);
+
+  const paginatedVoters = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVoters.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredVoters, currentPage]);
+
+  const totalPages = Math.ceil(filteredVoters.length / ITEMS_PER_PAGE);
+
+  const agentsMap = useMemo(() => {
+    if (!agents) return new Map<string, string>();
+    return new Map(agents.map(agent => [agent.id, agent.name]));
+  }, [agents]);
+
+  if (isUserLoading || !user) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  }
+
+  return (
+    <div className="container mx-auto p-4 md:p-8">
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
+          Voter Directory ({filteredVoters.length})
+        </h1>
+        <Input
+          placeholder="Search voters..."
+          className="max-w-sm"
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1);
+          }}
+        />
+      </div>
+
+      {votersLoading || agentsLoading ? (
+        <p>Loading voters...</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {paginatedVoters.map((voter) => (
+              <VoterCard 
+                key={voter.id} 
+                voter={voter} 
+                variant="basic"
+                agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
+              />
+            ))}
+          </div>
+          <div className="flex justify-center items-center gap-4 mt-8">
+            <Button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </Button>
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

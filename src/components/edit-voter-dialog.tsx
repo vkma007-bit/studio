@@ -28,6 +28,8 @@ const formSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   photoUrl: z.string().optional(),
+  pollingStationName: z.string().optional(),
+  pollingStationAddress: z.string().optional(),
 });
 
 type VoterEditFormValues = z.infer<typeof formSchema>;
@@ -47,6 +49,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       phone: voter.phone || '',
       address: voter.address || '',
       photoUrl: voter.photoUrl || '',
+      pollingStationName: voter.pollingStationName || '',
+      pollingStationAddress: voter.pollingStationAddress || '',
     },
   });
 
@@ -67,10 +71,15 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     
     const phone = data.phone?.trim();
     const address = data.address?.trim();
+    const pollingStationName = data.pollingStationName?.trim();
+    const pollingStationAddress = data.pollingStationAddress?.trim();
 
     if (phone !== voter.phone) updateData.phone = phone;
     if (address !== voter.address) updateData.address = address;
     if (data.photoUrl !== voter.photoUrl) updateData.photoUrl = data.photoUrl;
+    if (pollingStationName !== voter.pollingStationName) updateData.pollingStationName = pollingStationName;
+    if (pollingStationAddress !== voter.pollingStationAddress) updateData.pollingStationAddress = pollingStationAddress;
+
 
     if (Object.keys(updateData).length > 0) {
       updateDocumentNonBlocking(voterRef, updateData);
@@ -121,6 +130,18 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                 <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
             </div>
           )}
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="pollingStationName" className="text-right">
+              Polling Station
+            </Label>
+            <Input id="pollingStationName" {...form.register('pollingStationName')} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="pollingStationAddress" className="text-right">
+              Station Address
+            </Label>
+            <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} className="col-span-3" />
+          </div>
           <DialogFooter>
             <Button type="submit">Save changes</Button>
           </DialogFooter>

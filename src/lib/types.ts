@@ -13,6 +13,8 @@ export type Voter = {
   assignedAgentId?: string;
   status: VoterStatus;
   photoUrl?: string;
+  pollingStationName?: string;
+  pollingStationAddress?: string;
 };
 
 export type Agent = {

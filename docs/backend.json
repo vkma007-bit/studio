@@ -57,6 +57,14 @@
         "photoUrl": {
           "type": "string",
           "description": "Data URL of the voter's photo."
+        },
+        "pollingStationName": {
+          "type": "string",
+          "description": "Name of the polling station."
+        },
+        "pollingStationAddress": {
+          "type": "string",
+          "description": "Address of the polling station."
         }
       },
       "required": [

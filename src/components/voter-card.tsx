@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Phone, MapPin, User, Cake, Hash, ListOrdered } from 'lucide-react';
+import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote } from 'lucide-react';
 import type { Voter } from '@/lib/types';
 import { StatusUpdater } from './status-updater';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +62,17 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
             <div className="flex items-start gap-3">
               <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
               <span className="text-muted-foreground">{voter.phone}</span>
+            </div>
+          )}
+          {voter.pollingStationName && (
+            <div className="flex items-start gap-3">
+              <Vote className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+              <p className="text-muted-foreground">
+                {voter.pollingStationName}
+                {voter.pollingStationAddress && (
+                  <span className="block text-xs">{voter.pollingStationAddress}</span>
+                )}
+              </p>
             </div>
           )}
         </div>

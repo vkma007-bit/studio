@@ -53,6 +53,12 @@ export function Header() {
                 >
                   Admin Dashboard
                 </Link>
+                <Link
+                  href="/directory"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  Voter Directory
+                </Link>
                  <Link
                   href="/my-voters"
                   className="transition-colors hover:text-foreground/80 text-foreground/60"
@@ -68,12 +74,20 @@ export function Header() {
               </>
             )}
             {role === 'agent' && (
-               <Link
-                href="/my-voters"
-                className="transition-colors hover:text-foreground/80 text-foreground"
-              >
-                My Dashboard
-              </Link>
+              <>
+                <Link
+                  href="/my-voters"
+                  className="transition-colors hover:text-foreground/80 text-foreground"
+                >
+                  My Dashboard
+                </Link>
+                <Link
+                  href="/directory"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  Voter Directory
+                </Link>
+              </>
             )}
             {role === 'admin' && agents && (
             <DropdownMenu>
@@ -162,6 +176,12 @@ export function Header() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
+                    <Link href="/directory">
+                      <Users className="mr-2 h-4 w-4" />
+                      Voter Directory
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link href="/my-voters">
                       <Users className="mr-2 h-4 w-4" />
                       My Voters
@@ -178,12 +198,20 @@ export function Header() {
                 </>
                )}
                {role === 'agent' && (
-                <DropdownMenuItem asChild>
-                  <Link href="/my-voters">
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    My Dashboard
-                  </Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/my-voters">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      My Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/directory">
+                      <Users className="mr-2 h-4 w-4" />
+                      Voter Directory
+                    </Link>
+                  </DropdownMenuItem>
+                </>
                )}
               {role === 'admin' && agents && agents.map((agent) => (
                 <DropdownMenuItem key={agent.id} asChild>
