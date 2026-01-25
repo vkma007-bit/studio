@@ -1,35 +1,45 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { VoterCard } from '@/components/voter-card';
-import { notFound, useParams } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, User } from 'lucide-react';
 import { Agent, Voter } from '@/lib/types';
 import { collection, doc, query, where } from 'firebase/firestore';
+import { useAuthRole } from '@/hooks/use-auth-role';
 
 
 export default function AgentPage() {
   const params = useParams();
   const agentId = params.agentId as string;
   const firestore = useFirestore();
+  const { user, isUserLoading } = useAuthRole();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isUserLoading) return;
+    if (!user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
 
   const agentRef = useMemoFirebase(() => {
-    if (!firestore || !agentId) return null;
+    if (!firestore || !agentId || !user) return null;
     return doc(firestore, 'agents', agentId);
-  }, [firestore, agentId]);
+  }, [firestore, agentId, user]);
   
   const { data: agent, isLoading: agentLoading } = useDoc<Agent>(agentRef);
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !agentId) return null;
+    if (!firestore || !agentId || !user) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', '==', agentId));
-  }, [firestore, agentId]);
+  }, [firestore, agentId, user]);
   
   const { data: assignedVoters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
-  if (agentLoading || votersLoading) {
+  if (agentLoading || votersLoading || isUserLoading || !user) {
     return <div className="container mx-auto p-4 md:p-8">Loading agent data...</div>
   }
 
@@ -61,7 +71,7 @@ export default function AgentPage() {
       {assignedVoters && assignedVoters.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {assignedVoters.map((voter) => (
-            <VoterCard key={voter.id} voter={voter} variant="detailed" agentName={agent.name} />
+            <VoterCard key={voter.id} voter={voter} variant="detailed" />
           ))}
         </div>
       ) : (

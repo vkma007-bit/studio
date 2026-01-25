@@ -69,9 +69,10 @@ service cloud.firestore {
      * @description
      * Rules for the `roles_admin` collection. This collection governs who has administrative privileges.
      * Only existing admins can read or write to this collection, allowing them to manage other admins.
+     * A user can read their own role document.
      */
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
       allow list: if isAdmin();
       allow create: if isAdmin();
       allow update: if isAdmin();
