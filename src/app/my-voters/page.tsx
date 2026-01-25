@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
@@ -13,6 +13,15 @@ export default function MyVotersPage() {
   const firestore = useFirestore();
   const router = useRouter();
 
+  useEffect(() => {
+    if (isUserLoading || isRoleLoading) return;
+    if (!user) {
+      router.push('/login');
+    } else if (role === 'admin') {
+      router.push('/'); 
+    }
+  }, [isUserLoading, isRoleLoading, user, role, router]);
+
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', '==', user.uid));
@@ -20,18 +29,8 @@ export default function MyVotersPage() {
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
-  if (isUserLoading || isRoleLoading) {
+  if (isUserLoading || isRoleLoading || !user || role === 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
-  }
-
-  if (!user) {
-    router.push('/login');
-    return null;
-  }
-  
-  if (role === 'admin') {
-     router.push('/'); // Redirect admins to their dashboard
-     return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
   }
 
   return (

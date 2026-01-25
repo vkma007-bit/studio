@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
@@ -35,6 +35,15 @@ export default function HomePage() {
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
+  useEffect(() => {
+    if (isUserLoading || isRoleLoading) return;
+    if (!user) {
+      router.push('/login');
+    } else if (role !== 'admin') {
+      router.push('/my-voters');
+    }
+  }, [isUserLoading, isRoleLoading, user, role, router]);
+
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
     return voters.filter((voter) =>
@@ -65,18 +74,8 @@ export default function HomePage() {
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
 
-  if (isUserLoading || isRoleLoading) {
+  if (isUserLoading || isRoleLoading || !user || role !== 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
-  }
-
-  if (!user) {
-    router.push('/login');
-    return null;
-  }
-  
-  if (role !== 'admin') {
-     router.push('/my-voters'); // Redirect agents to their view
-     return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
   }
 
   return (
