@@ -54,10 +54,12 @@ export function VoterCard({ voter, variant, agentName }: VoterCardProps) {
       </CardHeader>
       <CardContent className="p-4 pt-0 text-sm flex-grow">
         <div className="space-y-3">
-          <div className="flex items-start gap-3">
-            <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground">{voter.address}</span>
-          </div>
+          {variant === 'detailed' && voter.address && (
+            <div className="flex items-start gap-3">
+              <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+              <span className="text-muted-foreground">{voter.address}</span>
+            </div>
+          )}
           {voter.phone && (
             <div className="flex items-start gap-3">
               <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
