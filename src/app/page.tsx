@@ -22,16 +22,16 @@ export default function HomePage() {
   const [currentPage, setCurrentPage] = useState(1);
   
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user || role !== 'admin') return null;
     return query(collection(firestore, 'voters'));
-  }, [firestore]);
+  }, [firestore, user, role]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user || role !== 'admin') return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore]);
+  }, [firestore, user, role]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
