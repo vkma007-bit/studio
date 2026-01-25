@@ -1,6 +1,6 @@
 'use client';
 import { collection, doc, writeBatch, Firestore, getDocs, query } from 'firebase/firestore';
-import { Agent, Voter, VoterStatus } from './types';
+import { Agent, Voter } from './types';
 
 // Use placeholder UIDs for agents. The user must create these users in Firebase Auth
 // and then replace these IDs in the Firestore 'agents' collection.
@@ -33,28 +33,32 @@ export async function seedDatabase(db: Firestore) {
   const votersSnap = await getDocs(query(votersCollection));
   const agentsSnap = await getDocs(query(agentsCollection));
 
-  if (!votersSnap.empty || !agentsSnap.empty) {
-    throw new Error('Database is not empty. Seeding was skipped to prevent data duplication.');
+  if (!votersSnap.empty && !agentsSnap.empty) {
+    throw new Error('Database is already populated. Seeding was skipped to prevent data duplication.');
   }
 
   const batch = writeBatch(db);
 
-  // Add Agents
-  AGENTS_TO_CREATE.forEach(agent => {
-    const docRef = doc(agentsCollection, agent.id); // Use the specified ID
-    batch.set(docRef, agent);
-  });
+  // Add Agents only if the agents collection is empty
+  if (agentsSnap.empty) {
+    AGENTS_TO_CREATE.forEach(agent => {
+      const docRef = doc(agentsCollection, agent.id); // Use the specified ID
+      batch.set(docRef, agent);
+    });
+  }
 
-  // Add Voters
-  VOTERS_TO_CREATE.forEach(voter => {
-    const docRef = doc(votersCollection); // Auto-generate ID for voters
-    const voterWithId = { 
-        ...voter, 
-        id: docRef.id, 
-        status: voter.status || 'Not Contacted' 
-    } as Voter;
-    batch.set(docRef, voterWithId);
-  });
+  // Add Voters only if the voters collection is empty
+  if (votersSnap.empty) {
+    VOTERS_TO_CREATE.forEach(voter => {
+      const docRef = doc(votersCollection); // Auto-generate ID for voters
+      const voterWithId = { 
+          ...voter, 
+          id: docRef.id, 
+          status: voter.status || 'Not Contacted' 
+      } as Voter;
+      batch.set(docRef, voterWithId);
+    });
+  }
 
   await batch.commit();
 }
