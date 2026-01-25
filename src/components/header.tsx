@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -57,6 +58,12 @@ export function Header() {
                   className="transition-colors hover:text-foreground/80 text-foreground/60"
                 >
                   My Voters
+                </Link>
+                <Link
+                  href="/admin/seed"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  Seed Data
                 </Link>
               </>
             )}
@@ -160,6 +167,14 @@ export function Header() {
                       My Voters
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/seed">
+                      <Database className="mr-2 h-4 w-4" />
+                      Seed Data
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                 </>
                )}
                {role === 'agent' && (
