@@ -16,6 +16,40 @@ import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 
+const STATUS_OPTIONS: VoterStatus[] = [
+    "New",
+    "Not Contacted",
+    "Contacted Once",
+    "Contacted Twice",
+    "Contacted Thrice",
+    "Supportive",
+    "Not Supportive",
+    "Coordination needed on the polling day",
+    "Polling Completed"
+];
+
+const getBadgeClass = (s: VoterStatus) => {
+    switch (s) {
+      case 'Supportive':
+        return 'bg-green-100 text-green-800 border-green-200 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/80';
+      case 'Not Supportive':
+          return 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800/80';
+      case 'Contacted Once':
+      case 'Contacted Twice':
+      case 'Contacted Thrice':
+        return 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/80';
+      case 'Not Contacted':
+      case 'New':
+        return 'bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700/80';
+      case 'Coordination needed on the polling day':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800/80';
+      case 'Polling Completed':
+          return 'bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-200 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-800/80';
+      default:
+        return '';
+    }
+  };
+
 export function StatusUpdater({ initialStatus, voterId }: { initialStatus: VoterStatus, voterId: string }) {
   const [status, setStatus] = useState<VoterStatus>(initialStatus);
   const firestore = useFirestore();
@@ -28,19 +62,6 @@ export function StatusUpdater({ initialStatus, voterId }: { initialStatus: Voter
     toast({ title: "Status Updated", description: `Voter status changed to ${newStatus}` });
   };
 
-  const getBadgeClass = (s: VoterStatus) => {
-    switch (s) {
-      case 'Supportive':
-        return 'bg-green-100 text-green-800 border-green-200 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/80';
-      case 'Contacted':
-        return 'bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800/80';
-      case 'Not Contacted':
-        return 'bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700/80';
-      default:
-        return '';
-    }
-  };
-
   return (
     <div className="mt-2">
       <label className="text-xs font-medium text-muted-foreground">Status</label>
@@ -50,30 +71,22 @@ export function StatusUpdater({ initialStatus, voterId }: { initialStatus: Voter
       >
         <SelectTrigger className="mt-1">
           <SelectValue asChild>
-            <Badge variant="outline" className={cn('transition-colors', getBadgeClass(status))}>
+            <Badge variant="outline" className={cn('transition-colors whitespace-nowrap', getBadgeClass(status))}>
               {status}
             </Badge>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="Supportive">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-green-500" />
-              Supportive
-            </div>
-          </SelectItem>
-          <SelectItem value="Contacted">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
-              Contacted
-            </div>
-          </SelectItem>
-          <SelectItem value="Not Contacted">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-gray-500" />
-              Not Contacted
-            </div>
-          </SelectItem>
+            {STATUS_OPTIONS.map(option => (
+                <SelectItem key={option} value={option}>
+                    <div className="flex items-center gap-2">
+                    <span className={cn('h-2 w-2 rounded-full', 
+                        getBadgeClass(option).split(' ')[0] // Use first class for bg color
+                    )} />
+                    {option}
+                    </div>
+              </SelectItem>
+            ))}
         </SelectContent>
       </Select>
     </div>

@@ -8,11 +8,13 @@ import { collection, query } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
+import { AddVoterDialog } from '@/components/add-voter-dialog';
+import { PlusCircle } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 12;
 
 export default function DirectoryPage() {
-  const { user, isUserLoading } = useAuthRole();
+  const { user, role, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
 
@@ -67,19 +69,24 @@ export default function DirectoryPage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
           Voter Directory ({filteredVoters.length})
         </h1>
+        <div className='flex gap-2 items-center'>
         <Input
           placeholder="Search voters..."
-          className="max-w-sm"
+          className="max-w-xs"
           value={searchTerm}
           onChange={(e) => {
             setSearchTerm(e.target.value);
             setCurrentPage(1);
           }}
         />
+        {(role === 'admin' || role === 'manager') && agents && (
+          <AddVoterDialog agents={agents} currentUserRole={role} />
+        )}
+        </div>
       </div>
 
       {votersLoading || agentsLoading ? (
@@ -93,6 +100,7 @@ export default function DirectoryPage() {
                 voter={voter} 
                 variant="basic"
                 agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
+                agents={agents || []}
               />
             ))}
           </div>

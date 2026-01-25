@@ -7,7 +7,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the voter."
+          "description": "Unique identifier for the voter, typically the Firestore document ID."
+        },
+        "epicId": {
+          "type": "string",
+          "description": "Voter ID card number (e.g., EPIC ID). Not guaranteed to be unique."
         },
         "partNo": {
           "type": "string",
@@ -15,7 +19,7 @@
         },
         "serialNo": {
           "type": "string",
-          "description": "Serial number of the voter."
+          "description": "Serial number of the voter within a specific part. The combination of partNo and serialNo should be unique."
         },
         "name": {
           "type": "string",
@@ -43,15 +47,21 @@
         },
         "assignedAgentId": {
           "type": "string",
-          "description": "Reference to Agent. (Relationship: Agent 1:N Voter). Null if not assigned."
+          "description": "Reference to Agent or Manager. (Relationship: User 1:N Voter). Null if not assigned."
         },
         "status": {
           "type": "string",
-          "description": "Contact status of the voter (e.g., contacted, not contacted, supportive).",
+          "description": "Contact status of the voter.",
           "enum": [
+            "New",
             "Not Contacted",
-            "Contacted",
-            "Supportive"
+            "Contacted Once",
+            "Contacted Twice",
+            "Contacted Thrice",
+            "Supportive",
+            "Not Supportive",
+            "Coordination needed on the polling day",
+            "Polling Completed"
           ]
         },
         "photoUrl": {
@@ -80,11 +90,11 @@
     "Agent": {
       "title": "Agent",
       "type": "object",
-      "description": "Represents a campaign agent.",
+      "description": "Represents a campaign agent or manager.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the agent."
+          "description": "Unique identifier for the agent (matches their Auth UID)."
         },
         "name": {
           "type": "string",
@@ -98,6 +108,10 @@
         "phone": {
           "type": "string",
           "description": "Phone number of the agent."
+        },
+        "managerId": {
+          "type": "string",
+          "description": "The ID of the manager this agent reports to. Null if not applicable."
         }
       },
       "required": [
@@ -117,13 +131,13 @@
       "schema": {
         "$ref": "#/entities/Voter"
       },
-      "description": "Stores all voter information. The `assignedAgentId` field is used to link a voter to a specific campaign agent for authorization."
+      "description": "Stores all voter information. The `assignedAgentId` field is used to link a voter to a specific campaign agent/manager for authorization."
     },
     "/agents/{agentId}": {
       "schema": {
         "$ref": "#/entities/Agent"
       },
-      "description": "Stores profile information for campaign agents."
+      "description": "Stores profile information for campaign agents and managers."
     },
     "/roles_admin/{userId}": {
       "schema": {

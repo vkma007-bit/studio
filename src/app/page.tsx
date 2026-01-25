@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useRouter } from 'next/navigation';
+import { AddVoterDialog } from '@/components/add-voter-dialog';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -39,7 +40,7 @@ export default function HomePage() {
     if (isUserLoading || isRoleLoading) return;
     if (!user) {
       router.push('/login');
-    } else if (role !== 'admin') {
+    } else if (role && role !== 'admin') {
       router.push('/my-voters');
     }
   }, [isUserLoading, isRoleLoading, user, role, router]);
@@ -80,9 +81,12 @@ export default function HomePage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <h1 className="text-3xl md:text-4xl font-headline font-bold mb-8 text-foreground">
-        Admin Dashboard
-      </h1>
+       <div className="flex justify-between items-center mb-8 gap-4 flex-wrap">
+        <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
+          Admin Dashboard
+        </h1>
+        {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
+      </div>
       
       <Card className="mb-8">
         <CardHeader>
@@ -126,6 +130,7 @@ export default function HomePage() {
                 voter={voter} 
                 variant="basic"
                 agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
+                agents={agents || []}
               />
             ))}
           </div>

@@ -1,14 +1,24 @@
-export type VoterStatus = "Not Contacted" | "Contacted" | "Supportive";
+export type VoterStatus = 
+  | "New"
+  | "Not Contacted"
+  | "Contacted Once"
+  | "Contacted Twice"
+  | "Contacted Thrice"
+  | "Supportive"
+  | "Not Supportive"
+  | "Coordination needed on the polling day"
+  | "Polling Completed";
 
 export type Voter = {
   id: string;
+  epicId?: string;
   partNo: string;
   serialNo: string;
   name: string;
   fatherName: string;
   gender: 'Male' | 'Female' | 'Other';
-  address: string;
-  phone: string;
+  address?: string;
+  phone?: string;
   age: number;
   assignedAgentId?: string;
   status: VoterStatus;
@@ -22,4 +32,5 @@ export type Agent = {
   name: string;
   email: string;
   phone?: string;
+  managerId?: string;
 };

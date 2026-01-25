@@ -4,12 +4,13 @@ import { useMemo, useEffect, useState } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
-import { Voter, VoterStatus } from '@/lib/types';
+import { Agent, Voter, VoterStatus } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Phone, UserCheck, UserX } from 'lucide-react';
+import { Users, UserCheck, UserX, UserPlus, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AddVoterDialog } from '@/components/add-voter-dialog';
 
 export default function MyVotersPage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
@@ -30,16 +31,24 @@ export default function MyVotersPage() {
   }, [firestore, user]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
+  
+  const agentsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'agents'));
+  }, [firestore, user]);
+
+  const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   const stats = useMemo(() => {
     if (!voters) {
-      return { total: 0, contacted: 0, notContacted: 0, supportive: 0 };
+      return { total: 0, supportive: 0, notSupportive: 0, 'new': 0, pollingCompleted: 0 };
     }
     return {
       total: voters.length,
-      contacted: voters.filter(v => v.status === 'Contacted').length,
-      notContacted: voters.filter(v => v.status === 'Not Contacted').length,
       supportive: voters.filter(v => v.status === 'Supportive').length,
+      notSupportive: voters.filter(v => v.status === 'Not Supportive').length,
+      'new': voters.filter(v => v.status === 'New').length,
+      pollingCompleted: voters.filter(v => v.status === 'Polling Completed').length,
     };
   }, [voters]);
 
@@ -56,11 +65,14 @@ export default function MyVotersPage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <h1 className="text-3xl md:text-4xl font-headline font-bold mb-8 text-foreground">
-        My Dashboard
-      </h1>
+       <div className="flex justify-between items-center mb-8 gap-4 flex-wrap">
+        <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
+          My Dashboard
+        </h1>
+        {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
+      </div>
       
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 mb-8">
         <Card
           onClick={() => setFilterStatus('All')}
           className={cn('cursor-pointer transition-all hover:bg-card/90', {
@@ -89,32 +101,46 @@ export default function MyVotersPage() {
             <div className="text-2xl font-bold">{votersLoading ? '...' : stats.supportive}</div>
           </CardContent>
         </Card>
-        <Card
-          onClick={() => setFilterStatus('Contacted')}
+         <Card
+          onClick={() => setFilterStatus('Not Supportive')}
           className={cn('cursor-pointer transition-all hover:bg-card/90', {
-            'ring-2 ring-primary shadow-lg': filterStatus === 'Contacted',
+            'ring-2 ring-primary shadow-lg': filterStatus === 'Not Supportive',
           })}
         >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Contacted</CardTitle>
-            <Phone className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{votersLoading ? '...' : stats.contacted}</div>
-          </CardContent>
-        </Card>
-        <Card
-          onClick={() => setFilterStatus('Not Contacted')}
-          className={cn('cursor-pointer transition-all hover:bg-card/90', {
-            'ring-2 ring-primary shadow-lg': filterStatus === 'Not Contacted',
-          })}
-        >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Not Contacted</CardTitle>
+            <CardTitle className="text-sm font-medium">Not Supportive</CardTitle>
             <UserX className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{votersLoading ? '...' : stats.notContacted}</div>
+            <div className="text-2xl font-bold">{votersLoading ? '...' : stats.notSupportive}</div>
+          </CardContent>
+        </Card>
+        <Card
+          onClick={() => setFilterStatus('New')}
+          className={cn('cursor-pointer transition-all hover:bg-card/90', {
+            'ring-2 ring-primary shadow-lg': filterStatus === 'New',
+          })}
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">New</CardTitle>
+            <UserPlus className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{votersLoading ? '...' : stats.new}</div>
+          </CardContent>
+        </Card>
+        <Card
+          onClick={() => setFilterStatus('Polling Completed')}
+          className={cn('cursor-pointer transition-all hover:bg-card/90', {
+            'ring-2 ring-primary shadow-lg': filterStatus === 'Polling Completed',
+          })}
+        >
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Polling Done</CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{votersLoading ? '...' : stats.pollingCompleted}</div>
           </CardContent>
         </Card>
       </div>
@@ -127,7 +153,7 @@ export default function MyVotersPage() {
       ) : filteredVoters && filteredVoters.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredVoters.map((voter) => (
-            <VoterCard key={voter.id} voter={voter} variant="detailed" />
+            <VoterCard key={voter.id} voter={voter} variant="detailed" agents={agents || []} />
           ))}
         </div>
       ) : (

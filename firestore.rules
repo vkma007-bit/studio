@@ -35,15 +35,16 @@ service cloud.firestore {
      * Admins: Full R/W.
      * Managers: Full Read, selective Update on all voters.
      * Agents: Read on all (for directory), but can only get full data and update their assigned voters.
+     * All authenticated users can create new voters.
      */
     match /voters/{voterId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isAdmin();
+      allow create: if isSignedIn();
       // Admins can update any field. Managers can update contact/status fields on any voter.
       // Agents can only update contact/status fields on voters assigned to them.
       allow update: if isAdmin() ||
-        (isManager() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress'])) ||
+        (isManager() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId'])) ||
         (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress']));
       allow delete: if isAdmin();
     }
