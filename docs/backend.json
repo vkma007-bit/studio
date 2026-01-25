@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "Voter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Voter",
+      "type": "object",
+      "description": "Represents a voter in the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the voter."
+        },
+        "partNo": {
+          "type": "string",
+          "description": "Part number associated with the voter."
+        },
+        "serialNo": {
+          "type": "string",
+          "description": "Serial number of the voter."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the voter."
+        },
+        "fatherName": {
+          "type": "string",
+          "description": "Father's name of the voter."
+        },
+        "gender": {
+          "type": "string",
+          "description": "Gender of the voter."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the voter."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the voter."
+        },
+        "assignedAgentId": {
+          "type": "string",
+          "description": "Reference to Agent. (Relationship: Agent 1:N Voter). Null if not assigned."
+        },
+        "contactStatus": {
+          "type": "string",
+          "description": "Contact status of the voter (e.g., contacted, not contacted, supportive)."
+        }
+      },
+      "required": [
+        "id",
+        "partNo",
+        "serialNo",
+        "name",
+        "fatherName",
+        "gender"
+      ]
+    },
+    "Agent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Agent",
+      "type": "object",
+      "description": "Represents a campaign agent.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the agent."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the agent."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the agent.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the agent."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/voters/{voterId}",
+        "definition": {
+          "entityName": "Voter",
+          "schema": {
+            "$ref": "#/backend/entities/Voter"
+          },
+          "description": "Stores voter information. Includes 'assignedAgentId' for authorization independence.",
+          "params": [
+            {
+              "name": "voterId",
+              "description": "The unique identifier for the voter."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/agents/{agentId}",
+        "definition": {
+          "entityName": "Agent",
+          "schema": {
+            "$ref": "#/backend/entities/Agent"
+          },
+          "description": "Stores agent information.",
+          "params": [
+            {
+              "name": "agentId",
+              "description": "The unique identifier for the agent."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "role_admin",
+          "schema": {
+            "$ref": "#/backend/entities/Agent"
+          },
+          "description": "Indicates administrative privileges for a user. Existence of the document grants admin access.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (same as auth.uid)."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage voters and agents, ensuring secure access and efficient data retrieval. It prioritizes authorization independence and supports the application's core features, including voter list view, agent assignment, voter details view, and status updates. The structure adheres to the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database Authentication and Authorization Control), and QAPs (Queries are not Filters).\n\n**Authorization Independence:**\nTo ensure authorization independence and allow atomic operations, the `voters` collection stores the `assignedAgentId` directly within each voter document. This denormalization eliminates the need for `get()` calls to parent documents when enforcing security rules related to agent-voter assignments. This makes security rules simpler and more robust.\n\n**Structural Segregation:**\nThe design uses structural segregation to separate data with different access requirements.  All voters, regardless of assignment status, reside in the `voters` collection, maintaining a homogeneous security posture.  The `assignedAgentId` field determines visibility for agents.\n\n**Access Modeling:**\nThe application uses the following access models:\n\n*   **Private Data (Agent Assignments):** Agents have read access only to voters assigned to them. This is enforced using the `assignedAgentId` field in the `voters` documents.\n*   **Global Roles (Admin):** Administrative access is granted through the existence of a document in the `/roles_admin/{uid}` collection.  This provides a clear and easily auditable mechanism for granting administrative privileges.\n\n**QAPs (Rules are not Filters):**\nThe structure supports secure `list` operations by enabling filtering at the database level.  Agents can efficiently retrieve their assigned voters using a query on the `voters` collection filtering where `assignedAgentId` equals the agent's UID. The admin can get all the voters.\n\n**Dashboard Support:**\nThe structure allows efficiently retrieving the number of voters for each `partNo` by performing a collection group query across all voters, grouping by `partNo` on the client side or using a cloud function trigger on voter creation/update to maintain a denormalized counter.\n"
+  }
+}
