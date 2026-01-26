@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2 } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2, PhoneOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -50,8 +50,8 @@ export function Header() {
                  <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   My Voters
                 </Link>
-                <Link href="/admin/voter-stats" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Voter Stats
+                <Link href="/admin/unassigned-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Unassigned Voters
                 </Link>
                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
@@ -166,7 +166,7 @@ export function Header() {
                     <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
-                    <Link href="/admin/voter-stats"><PieChart className="mr-2 h-4 w-4" />Voter Stats</Link>
+                    <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2 h-4 w-4" />Unassigned Voters</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>
