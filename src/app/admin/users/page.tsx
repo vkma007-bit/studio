@@ -41,6 +41,7 @@ export default function UserManagementPage() {
   const router = useRouter();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Data fetching
   const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
@@ -81,6 +82,16 @@ export default function UserManagementPage() {
       return { ...agent, role };
     });
   }, [agents, admins, managers]);
+
+  const filteredUsers = useMemo(() => {
+    if (!displayUsers) return [];
+    if (!searchTerm.trim()) return displayUsers;
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return displayUsers.filter(user =>
+        user.name.toLowerCase().includes(lowercasedTerm) ||
+        user.email.toLowerCase().includes(lowercasedTerm)
+    );
+  }, [displayUsers, searchTerm]);
 
   const onSubmit = async (data: UserFormValues) => {
     if (!firestore) return;
@@ -267,70 +278,80 @@ export default function UserManagementPage() {
               {agentsLoading || adminsLoading || managersLoading ? (
                 <p>Loading users...</p>
               ) : (
-                <div className="border rounded-md">
-                    <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Email</TableHead>
-                            <TableHead>Role</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className='text-right'>Actions</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {displayUsers.map((dUser) => (
-                            <TableRow key={dUser.id}>
-                            <TableCell className="font-medium">{dUser.name}</TableCell>
-                            <TableCell>{dUser.email}</TableCell>
-                            <TableCell>
-                                <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'manager' ? 'secondary' : 'outline')}>
-                                    {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1)}
-                                </Badge>
-                            </TableCell>
-                            <TableCell>
-                                <Badge variant={dUser.deactivated ? 'destructive' : 'secondary'}>
-                                    {dUser.deactivated ? 'Deactivated' : 'Active'}
-                                </Badge>
-                            </TableCell>
-                            <TableCell className='text-right flex items-center justify-end gap-4'>
-                                <div className="flex items-center space-x-2">
-                                    <Switch
-                                        id={`status-switch-${dUser.id}`}
-                                        checked={!dUser.deactivated}
-                                        onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
-                                        disabled={dUser.id === user?.uid}
-                                        aria-label="Activate or Deactivate User"
-                                    />
-                                    <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
-                                        {dUser.deactivated ? 'Deactivated' : 'Active'}
-                                    </Label>
-                                </div>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid}>
-                                            <Trash className="h-4 w-4" />
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            This will delete the user's records from the database. It will not delete their authentication account. This action cannot be undone.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleDeleteUser(dUser)}>Delete</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            </TableCell>
-                            </TableRow>
-                        ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                <>
+                  <div className="mb-4">
+                    <Input
+                        placeholder="Search by name or email..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="max-w-sm"
+                    />
+                  </div>
+                  <div className="border rounded-md">
+                      <Table>
+                          <TableHeader>
+                          <TableRow>
+                              <TableHead>Name</TableHead>
+                              <TableHead>Email</TableHead>
+                              <TableHead>Role</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead className='text-right'>Actions</TableHead>
+                          </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                          {filteredUsers.map((dUser) => (
+                              <TableRow key={dUser.id}>
+                              <TableCell className="font-medium">{dUser.name}</TableCell>
+                              <TableCell>{dUser.email}</TableCell>
+                              <TableCell>
+                                  <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'manager' ? 'secondary' : 'outline')}>
+                                      {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1)}
+                                  </Badge>
+                              </TableCell>
+                              <TableCell>
+                                  <Badge variant={dUser.deactivated ? 'destructive' : 'secondary'}>
+                                      {dUser.deactivated ? 'Deactivated' : 'Active'}
+                                  </Badge>
+                              </TableCell>
+                              <TableCell className='text-right flex items-center justify-end gap-4'>
+                                  <div className="flex items-center space-x-2">
+                                      <Switch
+                                          id={`status-switch-${dUser.id}`}
+                                          checked={!dUser.deactivated}
+                                          onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
+                                          disabled={dUser.id === user?.uid}
+                                          aria-label="Activate or Deactivate User"
+                                      />
+                                      <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
+                                          {dUser.deactivated ? 'Deactivated' : 'Active'}
+                                      </Label>
+                                  </div>
+                                  <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid}>
+                                              <Trash className="h-4 w-4" />
+                                          </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                              This will delete the user's records from the database. It will not delete their authentication account. This action cannot be undone.
+                                          </AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                          <AlertDialogAction onClick={() => handleDeleteUser(dUser)}>Delete</AlertDialogAction>
+                                          </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                  </AlertDialog>
+                              </TableCell>
+                              </TableRow>
+                          ))}
+                          </TableBody>
+                      </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

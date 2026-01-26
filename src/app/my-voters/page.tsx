@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, UserCheck, UserX, UserPlus, CheckCircle, PhoneOff, UserSearch, PhoneOutgoing } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type FilterType = VoterStatus | 'All' | 'Contacted';
 
@@ -19,6 +21,8 @@ export default function MyVotersPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const [filterStatus, setFilterStatus] = useState<FilterType>('All');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -63,16 +67,32 @@ export default function MyVotersPage() {
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
-    if (filterStatus === 'All') return voters;
-    if (filterStatus === 'Contacted') {
-        return voters.filter(voter => 
-            voter.status === 'Contacted Once' || 
-            voter.status === 'Contacted Twice' || 
-            voter.status === 'Contacted Thrice'
-        );
+
+    let statusFiltered = voters;
+    if (filterStatus !== 'All') {
+        if (filterStatus === 'Contacted') {
+            statusFiltered = voters.filter(voter => 
+                voter.status === 'Contacted Once' || 
+                voter.status === 'Contacted Twice' || 
+                voter.status === 'Contacted Thrice'
+            );
+        } else {
+            statusFiltered = voters.filter(voter => voter.status === filterStatus);
+        }
     }
-    return voters.filter(voter => voter.status === filterStatus);
-  }, [voters, filterStatus]);
+
+    if (!searchTerm.trim()) {
+        return statusFiltered;
+    }
+
+    return statusFiltered.filter((voter) => {
+        const valueToSearch = voter[searchField];
+        if (valueToSearch) {
+            return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
+        }
+        return false;
+    });
+  }, [voters, filterStatus, searchTerm, searchField]);
 
 
   if (isUserLoading || isRoleLoading || !user) {
@@ -96,7 +116,31 @@ export default function MyVotersPage() {
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
           My Dashboard
         </h1>
-        {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
+        <div className="flex items-center gap-2">
+            <Select value={searchField} onValueChange={(value) => {
+                setSearchField(value as keyof Voter);
+                setSearchTerm('');
+            }}>
+                <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Search by" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name">Name</SelectItem>
+                    <SelectItem value="partNo">Part No.</SelectItem>
+                    <SelectItem value="serialNo">Serial No.</SelectItem>
+                    <SelectItem value="epicId">Voter ID</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="address">Address</SelectItem>
+                </SelectContent>
+            </Select>
+            <Input
+              placeholder={`Search by ${searchField}...`}
+              className="max-w-xs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
+        </div>
       </div>
       
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4 xl:grid-cols-8 mb-8">

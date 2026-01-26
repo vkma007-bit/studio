@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { VoterCard } from '@/components/voter-card';
 import { notFound, useParams, useRouter } from 'next/navigation';
@@ -9,6 +9,8 @@ import { ArrowLeft, User } from 'lucide-react';
 import { Agent, Voter } from '@/lib/types';
 import { collection, doc, query, where } from 'firebase/firestore';
 import { useAuthRole } from '@/hooks/use-auth-role';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 export default function AgentPage() {
@@ -17,6 +19,8 @@ export default function AgentPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useAuthRole();
   const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
 
   useEffect(() => {
     if (isUserLoading) return;
@@ -44,6 +48,18 @@ export default function AgentPage() {
     return query(collection(firestore, 'agents'));
   }, [firestore]);
   const { data: agents, isLoading: isAgentsLoading } = useCollection<Agent>(agentsQuery);
+
+  const filteredVoters = useMemo(() => {
+    if (!assignedVoters) return [];
+    if (!searchTerm.trim()) return assignedVoters;
+    return assignedVoters.filter((voter) => {
+        const value = voter[searchField];
+        if (value) {
+            return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
+        }
+        return false;
+    });
+  }, [assignedVoters, searchTerm, searchField]);
 
   if (isAgentLoading || isVotersLoading || isUserLoading || !user || isAgentsLoading) {
     return <div className="container mx-auto p-4 md:p-8">Loading agent data...</div>
@@ -74,9 +90,35 @@ export default function AgentPage() {
           </div>
         </div>
       </div>
-      {assignedVoters && assignedVoters.length > 0 ? (
+
+      <div className="flex justify-end items-center mb-4 gap-2">
+            <Select value={searchField} onValueChange={(value) => {
+                setSearchField(value as keyof Voter);
+                setSearchTerm('');
+            }}>
+                <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Search by" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name">Name</SelectItem>
+                    <SelectItem value="partNo">Part No.</SelectItem>
+                    <SelectItem value="serialNo">Serial No.</SelectItem>
+                    <SelectItem value="epicId">Voter ID</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="address">Address</SelectItem>
+                </SelectContent>
+            </Select>
+            <Input
+              placeholder={`Search by ${searchField}...`}
+              className="max-w-xs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+      </div>
+
+      {filteredVoters && filteredVoters.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {assignedVoters.map((voter) => (
+          {filteredVoters.map((voter) => (
             <VoterCard key={voter.id} voter={voter} variant="detailed" agents={agents || []} />
           ))}
         </div>
