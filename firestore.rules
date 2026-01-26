@@ -46,7 +46,7 @@ service cloud.firestore {
       allow update: if isAdmin() ||
         (
           isManager() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId']) &&
           (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
         ) ||
         (

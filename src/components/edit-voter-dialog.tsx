@@ -25,6 +25,7 @@ import { Pencil } from 'lucide-react';
 import Image from 'next/image';
 
 const formSchema = z.object({
+  epicId: z.string().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
   photoUrl: z.string().optional(),
@@ -47,6 +48,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      epicId: voter.epicId || '',
       phone: voter.phone || '',
       address: voter.address || '',
       photoUrl: voter.photoUrl || '',
@@ -70,11 +72,13 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     const voterRef = doc(firestore, 'voters', voter.id);
     const updateData: Partial<Voter> = {};
     
+    const epicId = data.epicId?.trim();
     const phone = data.phone?.trim();
     const address = data.address?.trim();
     const pollingStationName = data.pollingStationName?.trim();
     const pollingStationAddress = data.pollingStationAddress?.trim();
 
+    if (epicId !== voter.epicId) updateData.epicId = epicId;
     if (phone !== voter.phone) updateData.phone = phone;
     if (address !== voter.address) updateData.address = address;
     if (data.photoUrl !== voter.photoUrl) updateData.photoUrl = data.photoUrl;
@@ -93,6 +97,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
   };
   
   const isPhoneEditable = role === 'admin' || !voter.phone?.trim();
+  const isEpicIdEditable = role === 'admin' || role === 'manager';
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -110,6 +115,15 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+          <div className="grid gap-2">
+            <Label htmlFor="epicId">Voter ID (EPIC)</Label>
+            <Input id="epicId" {...form.register('epicId')} disabled={!isEpicIdEditable} />
+            {!isEpicIdEditable && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Voter ID can only be edited by an Admin or Manager.
+              </p>
+            )}
+          </div>
           <div className="grid gap-2">
             <Label htmlFor="phone">Phone</Label>
             <Input id="phone" {...form.register('phone')} disabled={!isPhoneEditable} />
