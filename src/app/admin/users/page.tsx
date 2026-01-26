@@ -17,9 +17,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import { PlusCircle, Trash, Users } from 'lucide-react';
+import { PlusCircle, Trash, Users, Pencil } from 'lucide-react';
 import { Agent } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
+import { EditUserDialog } from '@/components/edit-user-dialog';
 
 const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
@@ -347,7 +348,10 @@ export default function UserManagementPage() {
                                       {dUser.deactivated ? 'Deactivated' : 'Active'}
                                   </Badge>
                               </TableCell>
-                              <TableCell className='text-right flex items-center justify-end gap-4'>
+                              <TableCell className='text-right flex items-center justify-end gap-2'>
+                                  {dUser.id !== user?.uid && (
+                                    <EditUserDialog userToEdit={dUser} managersList={managersList} />
+                                  )}
                                   <div className="flex items-center space-x-2">
                                       <Switch
                                           id={`status-switch-${dUser.id}`}
