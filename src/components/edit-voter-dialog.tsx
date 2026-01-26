@@ -50,8 +50,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const { toast } = useToast();
   const { user, role } = useAuthRole();
 
+  const isPrivilegedUser = role === 'admin' || role === 'manager' || role === 'superadmin';
   const isAssignedToMe = user?.uid === voter.assignedAgentId;
-  const isPrivilegedUser = role === 'admin' || role === 'manager';
   const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
   
   const canSeePhoto = canSeeAndEditContactInfo || !voter.photoUrl;

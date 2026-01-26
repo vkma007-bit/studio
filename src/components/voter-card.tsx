@@ -38,7 +38,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const canAssign = role === 'admin' || role === 'manager';
+  const canAssign = role === 'admin' || role === 'manager' || role === 'superadmin';
   const canEdit = !!user; // Any logged-in user can attempt to edit or identify.
   const isAssignedToMe = user && user.uid === voter.assignedAgentId;
   const canSeeContactInfo = canAssign || isAssignedToMe;

@@ -46,7 +46,7 @@ type VoterFormValues = z.infer<typeof formSchema>;
 
 interface AddVoterDialogProps {
     agents: Agent[];
-    currentUserRole: 'admin' | 'manager' | 'agent' | null;
+    currentUserRole: 'admin' | 'manager' | 'agent' | 'superadmin' | null;
 }
 
 export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps) {
@@ -237,7 +237,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
             </div>
           )}
 
-          {(currentUserRole === 'admin' || currentUserRole === 'manager') && (
+          {(currentUserRole === 'admin' || currentUserRole === 'manager' || currentUserRole === 'superadmin') && (
             <div>
               <Label htmlFor="assignedAgentId">Assign to Agent/Manager</Label>
               <Select onValueChange={(value) => form.setValue('assignedAgentId', value)}>
