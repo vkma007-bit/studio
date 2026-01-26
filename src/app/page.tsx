@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
@@ -20,7 +20,7 @@ import Link from 'next/link';
 const ITEMS_PER_PAGE = 12;
 
 const STATUS_ORDER: VoterStatus[] = [
-    "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
+    "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice", "Identified",
     "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
 ];
 
@@ -45,8 +45,14 @@ export default function HomePage() {
     if (!firestore || !user || role !== 'admin') return null;
     return query(collection(firestore, 'agents'));
   }, [firestore, user, role]);
-
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
+
+  const managersQuery = useMemoFirebase(() => {
+    if (!firestore || !user || role !== 'admin') return null;
+    return query(collection(firestore, 'roles_manager'));
+  }, [firestore, user, role]);
+  const { data: managersData, isLoading: managersLoading } = useCollection(managersQuery);
+
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -57,8 +63,8 @@ export default function HomePage() {
     }
   }, [isUserLoading, isRoleLoading, user, role, router]);
   
-  const agentStats = useMemo(() => {
-    if (!agents || !voters) return [];
+  const groupedAgentStats = useMemo(() => {
+    if (!agents || !voters || !managersData) return [];
 
     const getStats = (voterList: Voter[]) => {
       const initialCounts = STATUS_ORDER.reduce((acc, status) => {
@@ -67,28 +73,73 @@ export default function HomePage() {
       }, {} as Record<VoterStatus, number>);
 
       return voterList.reduce((acc, voter) => {
-          acc[voter.status] = (acc[voter.status] || 0) + 1;
+          if (voter.status) { // Ensure status exists
+            acc[voter.status] = (acc[voter.status] || 0) + 1;
+          }
           return acc;
       }, initialCounts);
     };
-
-    const statsByAgent = agents.map(agent => ({
-        id: agent.id,
-        name: agent.name,
-        totalVoters: voters.filter(v => v.assignedAgentId === agent.id).length,
-        statusCounts: getStats(voters.filter(v => v.assignedAgentId === agent.id)),
-    }));
-
-    const unassignedVoters = voters.filter(v => !v.assignedAgentId);
-    const unassignedStat = {
-        id: 'unassigned',
-        name: 'Unassigned Voters',
-        totalVoters: unassignedVoters.length,
-        statusCounts: getStats(unassignedVoters),
-    };
     
-    return [unassignedStat, ...statsByAgent];
-  }, [agents, voters]);
+    const managerIds = new Set(managersData.map(m => m.id));
+    const agentMap = new Map(agents.map(a => [a.id, a]));
+
+    const groups: Map<string, {name: string, agents: Agent[]}> = new Map();
+    
+    // Initialize groups for each manager
+    managerIds.forEach(managerId => {
+        const manager = agentMap.get(managerId);
+        if (manager) {
+            groups.set(managerId, { name: `${manager.name} (Manager)`, agents: [] });
+        }
+    });
+    // Group for unmanaged agents
+    groups.set('unmanaged', { name: 'Unmanaged Agents', agents: [] });
+
+    // Assign agents to groups
+    agents.forEach(agent => {
+        // if agent is a manager, they dont appear as a sub-agent
+        if (managerIds.has(agent.id)) return;
+
+        if (agent.managerId && managerIds.has(agent.managerId)) {
+            groups.get(agent.managerId)?.agents.push(agent);
+        } else {
+            groups.get('unmanaged')?.agents.push(agent);
+        }
+    });
+
+    // Convert map to array and calculate stats
+    const result = Array.from(groups.entries()).map(([groupId, groupData]) => {
+        return {
+            id: groupId,
+            name: groupData.name,
+            agents: groupData.agents.map(agent => ({
+                id: agent.id,
+                name: agent.name,
+                totalVoters: voters.filter(v => v.assignedAgentId === agent.id).length,
+                statusCounts: getStats(voters.filter(v => v.assignedAgentId === agent.id)),
+            })).sort((a, b) => a.name.localeCompare(b.name)) // Sort agents alphabetically
+        };
+    }).sort((a,b) => a.name.localeCompare(b.name)); // Sort managers alphabetically
+
+    // Handle unassigned voters separately
+    const unassignedVoters = voters.filter(v => !v.assignedAgentId);
+    if (unassignedVoters.length > 0) {
+        const unassignedStat = {
+            id: 'unassigned-group',
+            name: 'Unassigned Voters',
+            agents: [{
+                id: 'unassigned',
+                name: 'Unassigned Voters',
+                totalVoters: unassignedVoters.length,
+                statusCounts: getStats(unassignedVoters),
+            }]
+        };
+        result.push(unassignedStat);
+    }
+    
+    return result.filter(g => g.agents.length > 0); // Only show groups that have agents
+
+}, [agents, voters, managersData]);
 
   const duplicateVoters = useMemo(() => {
     if (!voters) return [];
@@ -249,42 +300,49 @@ export default function HomePage() {
           </div>
         </CardHeader>
         <CardContent>
-          {agentsLoading || votersLoading ? <p>Loading agent stats...</p> : (
-            <Accordion type="single" collapsible className="w-full" value={filterAgentId} onValueChange={(value) => setFilterAgentId(value || 'all')}>
-              {agentStats.map(stat => (
-                <AccordionItem value={stat.id} key={stat.id}>
-                  <AccordionTrigger>
-                    <div className="flex justify-between items-center w-full pr-4">
-                      <span className="font-medium">{stat.name}</span>
-                      <div className='flex items-center gap-4'>
-                        {stat.id !== 'unassigned' && (
-                            <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                <Link href={`/agents/${stat.id}`}>View Voters</Link>
-                            </Button>
-                        )}
-                        <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
-                          {stat.totalVoters} Voters
-                        </Badge>
-                      </div>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    {stat.totalVoters > 0 ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 text-sm p-2">
-                        {STATUS_ORDER.map(status => (
-                          <div key={status} className="flex justify-between items-center bg-muted/50 p-2 rounded-md">
-                            <span className="text-muted-foreground">{status}</span>
-                            <span className="font-bold">{stat.statusCounts[status] || 0}</span>
-                          </div>
+          {agentsLoading || votersLoading || managersLoading ? <p>Loading agent stats...</p> : (
+            <div className="space-y-4">
+              {groupedAgentStats.map(group => (
+                <div key={group.id}>
+                    <h3 className="text-lg font-semibold mb-2 px-2">{group.name}</h3>
+                    <Accordion type="single" collapsible className="w-full border rounded-md" value={filterAgentId} onValueChange={(value) => setFilterAgentId(value || 'all')}>
+                        {group.agents.map(stat => (
+                        <AccordionItem value={stat.id} key={stat.id}>
+                            <AccordionTrigger>
+                            <div className="flex justify-between items-center w-full pr-4">
+                                <span className="font-medium">{stat.name}</span>
+                                <div className='flex items-center gap-4'>
+                                {stat.id !== 'unassigned' && (
+                                    <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                                        <Link href={`/agents/${stat.id}`}>View Voters</Link>
+                                    </Button>
+                                )}
+                                <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
+                                    {stat.totalVoters} Voters
+                                </Badge>
+                                </div>
+                            </div>
+                            </AccordionTrigger>
+                            <AccordionContent>
+                            {stat.totalVoters > 0 ? (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 text-sm p-2">
+                                {STATUS_ORDER.map(status => (
+                                    <div key={status} className="flex justify-between items-center bg-muted/50 p-2 rounded-md">
+                                    <span className="text-muted-foreground">{status}</span>
+                                    <span className="font-bold">{stat.statusCounts[status] || 0}</span>
+                                    </div>
+                                ))}
+                                </div>
+                            ) : (
+                                <p className="text-muted-foreground text-sm px-4 py-2">No voters to show.</p>
+                            )}
+                            </AccordionContent>
+                        </AccordionItem>
                         ))}
-                      </div>
-                    ) : (
-                      <p className="text-muted-foreground text-sm px-4 py-2">No voters to show.</p>
-                    )}
-                  </AccordionContent>
-                </AccordionItem>
+                    </Accordion>
+                </div>
               ))}
-            </Accordion>
+            </div>
           )}
         </CardContent>
       </Card>
