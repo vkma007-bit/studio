@@ -18,14 +18,14 @@ const STATUS_ORDER: VoterStatus[] = [
 ];
 
 export default function ManagerDashboardPage() {
-  const { user, role, isRoleLoading } = useAuthRole();
+  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
 
   const [filterAgentId, setFilterAgentId] = useState<string>('all');
 
   useEffect(() => {
-    if (isRoleLoading) return;
+    if (isUserLoading || isRoleLoading) return;
     if (!user) {
       router.push('/login');
     } else if (role && role !== 'manager') {
