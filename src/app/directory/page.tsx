@@ -12,6 +12,8 @@ import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAppSettings } from '@/hooks/use-app-settings';
 import { useToast } from '@/hooks/use-toast';
+import { Download, Printer } from 'lucide-react';
+import Papa from 'papaparse';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -88,10 +90,117 @@ export default function DirectoryPage() {
     if (!agents) return new Map<string, string>();
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
+  
+  const canSeeContactInfo = (voter: Voter) => {
+    const isPrivileged = role === 'admin' || role === 'superadmin' || role === 'manager';
+    const isAssigned = user && user.uid === voter.assignedAgentId;
+    return isPrivileged || isAssigned;
+  }
+
+  const handleExport = () => {
+    if (!filteredVoters) return;
+    const dataToExport = filteredVoters.map(v => ({
+      'Part No': v.partNo,
+      'Serial No': v.serialNo,
+      'Name': v.name,
+      'Father Name': v.fatherName,
+      'Voter ID': v.epicId,
+      'Gender': v.gender,
+      'Age': v.age,
+      'Phone': canSeeContactInfo(v) ? v.phone || '' : '',
+      'Address': v.address || '',
+      'Full Address': v.fullAddress || '',
+      'Polling Station': v.pollingStationName || '',
+      'Polling Station Address': v.pollingStationAddress || '',
+      'Assigned To': v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned',
+      'Status': v.status,
+      'Notes': v.notes || '',
+      'Identified By': v.identifiedByAgentId ? agentsMap.get(v.identifiedByAgentId) || 'N/A' : '',
+    }));
+
+    const csv = Papa.unparse(dataToExport);
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'voters-export.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        toast({ variant: 'destructive', title: 'Could not open print window. Please disable your pop-up blocker.' });
+        return;
+    }
+
+    const tableRows = filteredVoters.map(v => `
+      <tr>
+        <td>${v.partNo}</td>
+        <td>${v.serialNo}</td>
+        <td>${v.name}</td>
+        <td>${v.fatherName}</td>
+        <td>${v.epicId}</td>
+        <td>${v.age}</td>
+        <td>${v.gender}</td>
+        <td>${canSeeContactInfo(v) ? v.phone || '' : 'Protected'}</td>
+        <td>${v.status}</td>
+        <td>${v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned'}</td>
+      </tr>
+    `).join('');
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Voter List</title>
+          <style>
+            body { font-family: sans-serif; -webkit-print-color-adjust: exact; }
+            table { width: 100%; border-collapse: collapse; font-size: 10px; }
+            th, td { border: 1px solid #dddddd; text-align: left; padding: 4px; word-break: break-word; }
+            tr:nth-child(even) { background-color: #f2f2f2; }
+            h2 { font-size: 16px; }
+            @media print {
+              #print-button { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <h2>Voter List (${filteredVoters.length} records)</h2>
+          <button id="print-button" onclick="window.print()">Print</button>
+          <table>
+            <thead>
+              <tr>
+                <th>Part No</th>
+                <th>Serial No</th>
+                <th>Name</th>
+                <th>Father Name</th>
+                <th>Voter ID</th>
+                <th>Age</th>
+                <th>Gender</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+  };
 
   if (isUserLoading || isLoadingSettings || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
+  
+  const isAdmin = role === 'admin' || role === 'superadmin';
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -99,7 +208,7 @@ export default function DirectoryPage() {
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
           Voter Directory ({filteredVoters.length})
         </h1>
-        <div className='flex gap-2 items-center'>
+        <div className='flex gap-2 items-center flex-wrap'>
             <Select value={searchField} onValueChange={(value) => {
               setSearchField(value as keyof Voter);
               setSearchTerm('');
@@ -125,6 +234,18 @@ export default function DirectoryPage() {
                 setCurrentPage(1);
               }}
             />
+            {isAdmin && (
+                <>
+                    <Button variant="outline" onClick={handleExport} disabled={filteredVoters.length === 0}>
+                        <Download className="mr-2" />
+                        Export
+                    </Button>
+                    <Button variant="outline" onClick={handlePrint} disabled={filteredVoters.length === 0}>
+                        <Printer className="mr-2" />
+                        Print
+                    </Button>
+                </>
+            )}
             {(role === 'admin' || role === 'manager' || role === 'superadmin') && agents && (
               <AddVoterDialog agents={agents} currentUserRole={role} />
             )}
