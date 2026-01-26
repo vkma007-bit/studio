@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -44,6 +44,9 @@ export function Header() {
                 </Link>
                  <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   My Voters
+                </Link>
+                <Link href="/admin/voter-stats" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Voter Stats
                 </Link>
                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
@@ -144,6 +147,9 @@ export function Header() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/voter-stats"><PieChart className="mr-2 h-4 w-4" />Voter Stats</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>

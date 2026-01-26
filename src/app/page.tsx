@@ -8,7 +8,6 @@ import { collection, query, doc } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users, AlertCircle } from 'lucide-react';
@@ -210,15 +209,6 @@ export default function HomePage() {
 
   const totalPages = Math.ceil(filteredVoters.length / ITEMS_PER_PAGE);
 
-  const partNoStats = useMemo(() => {
-    if (!voters) return [];
-    const stats: { [key: string]: number } = {};
-    voters.forEach((voter) => {
-      stats[voter.partNo] = (stats[voter.partNo] || 0) + 1;
-    });
-    return Object.entries(stats).map(([partNo, count]) => ({ partNo, count }));
-  }, [voters]);
-
   const agentsMap = useMemo(() => {
     if (!agents) return new Map<string, string>();
     return new Map(agents.map(agent => [agent.id, agent.name]));
@@ -344,24 +334,6 @@ export default function HomePage() {
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Voter Stats by Part No.</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={partNoStats}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="partNo" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="count" fill="hsl(var(--primary))" name="Voters" />
-            </BarChart>
-          </ResponsiveContainer>
         </CardContent>
       </Card>
 
