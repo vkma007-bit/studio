@@ -3,7 +3,7 @@
  * This ruleset implements a role-based access control (RBAC) model with three primary roles: Admin, Manager, and Agent.
  * Admins have full read and write access to all data.
  * Managers have broad read and write access.
- * Agents can read voters and update most fields, but cannot change assignments.
+ * Agents can read voters and update most fields, but cannot change assignments or core voter details.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
@@ -28,6 +28,11 @@ service cloud.firestore {
     function isManager() {
       return exists(/databases/$(database)/documents/roles_manager/$(request.auth.uid));
     }
+    
+    // Helper to check if a field was not changed in an update operation.
+    function isUnchanged(fieldName) {
+      return !(fieldName in request.resource.data.diff(resource.data).affectedKeys());
+    }
 
     /**
      * @description
@@ -41,19 +46,25 @@ service cloud.firestore {
       allow update: if
         // Admins can do anything.
         isAdmin() ||
-        // Managers can update most fields including assignment.
+        // Managers have broad update permissions, controlled by the UI.
+        (isManager()) ||
+        // Agents can update some fields, but are explicitly blocked from changing others.
         (
-          isManager() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes', 'identifiedByAgentId'])
-        ) ||
-        // ANY signed in user (acting as an agent) can update voter details, but cannot re-assign or edit polling info.
-        (
-          isSignedIn() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'notes', 'identifiedByAgentId']) &&
-          // When identifying, the agent must set themselves as the identifier
-          (!('identifiedByAgentId' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.identifiedByAgentId == request.auth.uid)
+          isSignedIn() && !isManager() &&
+          // Fields agents CANNOT change
+          isUnchanged('partNo') &&
+          isUnchanged('serialNo') &&
+          isUnchanged('name') &&
+          isUnchanged('fatherName') &&
+          isUnchanged('gender') &&
+          isUnchanged('age') &&
+          isUnchanged('assignedAgentId') &&
+          isUnchanged('epicId') &&
+          isUnchanged('pollingStationName') &&
+          isUnchanged('pollingStationAddress') &&
+          // Special check: if 'identifiedByAgentId' *is* changed, it must be set to the agent's own ID.
+          (isUnchanged('identifiedByAgentId') || request.resource.data.identifiedByAgentId == request.auth.uid)
         );
-
 
       allow delete: if isAdmin();
     }
