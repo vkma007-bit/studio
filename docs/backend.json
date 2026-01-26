@@ -124,6 +124,10 @@
         "lastDeniedDeviceId": {
           "type": "string",
           "description": "The ID of the device that caused the last login denial."
+        },
+        "deactivated": {
+          "type": "boolean",
+          "description": "Indicates if the user account is deactivated by an admin."
         }
       },
       "required": [

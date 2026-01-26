@@ -43,6 +43,7 @@ export default function LoginPage() {
             // User is an admin, bypass device binding
             toast({ title: 'Success', description: 'Admin logged in successfully!' });
             router.push('/');
+            setIsLoading(false);
             return;
         }
         
@@ -62,6 +63,18 @@ export default function LoginPage() {
         }
 
         const agentData = agentSnap.data();
+
+        if (agentData.deactivated) {
+          await signOut(auth);
+          toast({
+            variant: 'destructive',
+            title: 'Account Deactivated',
+            description: 'Your account is deactivated. Please contact an administrator.',
+          });
+          setIsLoading(false);
+          return;
+        }
+
         if (agentData.locked) {
             await signOut(auth);
             toast({

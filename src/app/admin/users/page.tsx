@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { collection, doc, writeBatch, query, deleteDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, query, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -19,6 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { PlusCircle, Trash, Users } from 'lucide-react';
 import { Agent } from '@/lib/types';
+import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
@@ -93,7 +94,8 @@ export default function UserManagementPage() {
       id: data.uid,
       name: data.name,
       email: data.email,
-    });
+      deactivated: false,
+    }, { merge: true });
 
     // 2. Create role document if manager or admin
     if (data.role === 'manager') {
@@ -152,6 +154,26 @@ export default function UserManagementPage() {
             title: 'Deletion Failed',
             description: error.message || 'Could not delete user records.',
         });
+    }
+  };
+
+  const handleToggleStatus = async (userToUpdate: DisplayUser, isDeactivated: boolean) => {
+    if (!firestore) return;
+
+    const agentRef = doc(firestore, 'agents', userToUpdate.id);
+    try {
+      await updateDoc(agentRef, { deactivated: isDeactivated });
+      toast({
+        title: 'User Status Updated',
+        description: `${userToUpdate.name} has been ${isDeactivated ? 'deactivated' : 'activated'}.`,
+      });
+    } catch (error: any) {
+      console.error('Error updating user status:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: error.message || 'Could not update user status.',
+      });
     }
   };
 
@@ -252,6 +274,7 @@ export default function UserManagementPage() {
                             <TableHead>Name</TableHead>
                             <TableHead>Email</TableHead>
                             <TableHead>Role</TableHead>
+                            <TableHead>Status</TableHead>
                             <TableHead className='text-right'>Actions</TableHead>
                         </TableRow>
                         </TableHeader>
@@ -265,7 +288,24 @@ export default function UserManagementPage() {
                                     {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1)}
                                 </Badge>
                             </TableCell>
-                            <TableCell className='text-right'>
+                            <TableCell>
+                                <Badge variant={dUser.deactivated ? 'destructive' : 'secondary'}>
+                                    {dUser.deactivated ? 'Deactivated' : 'Active'}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className='text-right flex items-center justify-end gap-4'>
+                                <div className="flex items-center space-x-2">
+                                    <Switch
+                                        id={`status-switch-${dUser.id}`}
+                                        checked={!dUser.deactivated}
+                                        onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
+                                        disabled={dUser.id === user?.uid}
+                                        aria-label="Activate or Deactivate User"
+                                    />
+                                    <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
+                                        {dUser.deactivated ? 'Deactivated' : 'Active'}
+                                    </Label>
+                                </div>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid}>

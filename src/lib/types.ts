@@ -36,4 +36,5 @@ export type Agent = {
   deviceId?: string;
   locked?: boolean;
   lastDeniedDeviceId?: string;
+  deactivated?: boolean;
 };
