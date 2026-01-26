@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2, PhoneOff } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2, PhoneOff, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -58,6 +58,9 @@ export function Header() {
                 </Link>
                 <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Assign
+                </Link>
+                <Link href="/admin/bulk-phone-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Phone Upload
                 </Link>
                 {role === 'superadmin' && (
                   <>
@@ -173,6 +176,9 @@ export function Header() {
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-phone-upload"><Phone className="mr-2 h-4 w-4" />Phone Upload</Link>
                   </DropdownMenuItem>
                   {role === 'superadmin' && (
                     <>
