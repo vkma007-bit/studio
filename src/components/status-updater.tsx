@@ -60,12 +60,18 @@ export function StatusUpdater({ initialStatus, voterId }: { initialStatus: Voter
   const { user } = useAuthRole();
 
   const handleStatusChange = (newStatus: VoterStatus) => {
+    const currentStatus = status; // Capture status before it's updated
     setStatus(newStatus);
+    
     const voterRef = doc(firestore, 'voters', voterId);
     
-    const updateData: { status: VoterStatus; identifiedByAgentId?: string } = { status: newStatus };
+    const updateData: { status: VoterStatus; identifiedByAgentId?: string | null } = { status: newStatus };
+    
     if (newStatus === 'Identified' && user) {
       updateData.identifiedByAgentId = user.uid;
+    } else if (currentStatus === 'Identified' && newStatus !== 'Identified') {
+      // If the status is changing *from* Identified to something else, clear the identifier
+      updateData.identifiedByAgentId = null;
     }
 
     updateDocumentNonBlocking(voterRef, updateData);

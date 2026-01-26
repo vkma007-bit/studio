@@ -39,14 +39,29 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
 
   const handleIdentifyClick = () => {
     if (!user) return;
-    updateDocumentNonBlocking(doc(firestore, 'voters', voter.id), {
-      status: 'Identified',
-      identifiedByAgentId: user.uid,
-    });
-    toast({
-      title: 'Voter Identified',
-      description: `${voter.name} is now marked as Identified.`,
-    });
+    const voterRef = doc(firestore, 'voters', voter.id);
+
+    if (voter.status === 'Identified') {
+      // Revert back to 'New' status and clear the agent who identified them
+      updateDocumentNonBlocking(voterRef, {
+        status: 'New',
+        identifiedByAgentId: null,
+      });
+      toast({
+        title: 'Identification Reverted',
+        description: `${voter.name}'s status has been set back to 'New'.`,
+      });
+    } else {
+      // Mark as 'Identified' and record the current user as the one who did it
+      updateDocumentNonBlocking(voterRef, {
+        status: 'Identified',
+        identifiedByAgentId: user.uid,
+      });
+      toast({
+        title: 'Voter Identified',
+        description: `${voter.name} is now marked as Identified.`,
+      });
+    }
   };
 
   return (
@@ -138,10 +153,9 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                 variant="outline"
                 size="icon"
                 onClick={handleIdentifyClick}
-                disabled={voter.status === 'Identified'}
-                title="Mark as Identified"
+                title={voter.status === 'Identified' ? "Revert Identification" : "Mark as Identified"}
             >
-                <UserCheck className="h-4 w-4" />
+                <UserCheck className={cn("h-4 w-4", voter.status === 'Identified' && "text-primary")} />
             </Button>
             <VoterEditDialog voter={voter} />
           </div>
@@ -161,10 +175,9 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                     variant="outline"
                     size="icon"
                     onClick={handleIdentifyClick}
-                    disabled={voter.status === 'Identified'}
-                    title="Mark as Identified"
+                    title={voter.status === 'Identified' ? "Revert Identification" : "Mark as Identified"}
                 >
-                    <UserCheck className="h-4 w-4" />
+                    <UserCheck className={cn("h-4 w-4", voter.status === 'Identified' && "text-primary")} />
                 </Button>
                 {canAssign && <AssignAgentDialog agents={agents} voter={voter} />}
                 <VoterEditDialog voter={voter} />
