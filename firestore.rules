@@ -62,18 +62,13 @@ service cloud.firestore {
      * Rules for the `agents` collection.
      * All signed-in users can read.
      * Admins can C/U/D.
-     * Users can update their own device binding information.
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isAdmin();
-      // Admins can update anything.
-      // A user can update their own agent document for device binding/locking purposes.
-      allow update: if isAdmin() ||
-                      (request.auth.uid == agentId &&
-                       request.resource.data.diff(resource.data).affectedKeys()
-                         .difference(['deviceId', 'locked', 'lastDeniedDeviceId']).size() == 0);
+      // Only Admins can update agent profiles.
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 

@@ -11,9 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Users, AlertCircle } from 'lucide-react';
+import { Users, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 
@@ -28,7 +26,6 @@ export default function HomePage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
-  const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -150,25 +147,6 @@ export default function HomePage() {
     return agents?.find(a => a.id === filterAgentId)?.name || null;
   }, [filterAgentId, agents]);
 
-  const lockedAgents = useMemo(() => {
-    if (!agents) return [];
-    return agents.filter(agent => agent.locked);
-  }, [agents]);
-
-  const handleUnlock = (agentId: string) => {
-    if (!firestore) return;
-    const agentRef = doc(firestore, 'agents', agentId);
-    updateDocumentNonBlocking(agentRef, {
-        deviceId: null,
-        locked: false,
-        lastDeniedDeviceId: null
-    });
-    toast({
-        title: 'Account Unlocked',
-        description: 'The user can now log in to bind a new device.',
-    });
-  };
-
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredVoters.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -202,40 +180,6 @@ export default function HomePage() {
         </h1>
         {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
       </div>
-      
-      <Card className="mb-8">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-                <ShieldAlert className="h-6 w-6 text-destructive" />
-            </div>
-            <div>
-                <CardTitle>Locked Accounts</CardTitle>
-                <CardDescription>
-                These accounts are locked due to login attempts from unrecognized devices.
-                </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {agentsLoading ? <p>Loading security info...</p> : lockedAgents.length > 0 ? (
-            <div className="space-y-4">
-              {lockedAgents.map(agent => (
-                <div key={agent.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card-foreground/5">
-                  <div>
-                    <p className="font-semibold">{agent.name}</p>
-                    <p className="text-sm text-muted-foreground">{agent.email}</p>
-                    {agent.lastDeniedDeviceId && <p className="text-xs text-destructive font-mono mt-1">Denied Device ID: {agent.lastDeniedDeviceId}</p>}
-                  </div>
-                  <Button variant="destructive" onClick={() => handleUnlock(agent.id)}>Unlock</Button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">No accounts are currently locked.</p>
-          )}
-        </CardContent>
-      </Card>
       
       {duplicateVoters.length > 0 && (
         <Card className="mb-8 border-accent">

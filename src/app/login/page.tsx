@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -24,13 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    const deviceIdKey = 'kln-campaign-deviceId';
-    let localDeviceId = localStorage.getItem(deviceIdKey);
-    if (!localDeviceId) {
-        localDeviceId = crypto.randomUUID();
-        localStorage.setItem(deviceIdKey, localDeviceId);
-    }
-
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -41,14 +34,14 @@ export default function LoginPage() {
         const adminSnap = await getDoc(adminRoleDoc);
 
         if (adminSnap.exists()) {
-            // User is an admin, bypass device binding
+            // User is an admin, no further checks needed
             toast({ title: 'Success', description: 'Admin logged in successfully!' });
             router.push('/');
             setIsLoading(false);
             return;
         }
         
-        // Proceed with device binding logic for non-admin users
+        // Proceed with checks for non-admin users
         const agentRef = doc(firestore, 'agents', user.uid);
         const agentSnap = await getDoc(agentRef);
 
@@ -75,45 +68,10 @@ export default function LoginPage() {
           setIsLoading(false);
           return;
         }
-
-        if (agentData.locked) {
-            await signOut(auth);
-            toast({
-              variant: 'destructive',
-              title: 'Account Locked',
-              description: 'Your account is locked. Please contact an administrator.',
-            });
-            setIsLoading(false);
-            return;
-        }
-
-        const firestoreDeviceId = agentData.deviceId;
-
-        if (firestoreDeviceId) {
-          // Account is already bound. Check if this is the correct device.
-          if (firestoreDeviceId === localDeviceId) {
-            // Correct device. Login succeeds.
-            toast({ title: 'Success', description: 'Logged in successfully!' });
-            router.push('/');
-          } else {
-            // Wrong device. Lock account and notify admin.
-            await updateDoc(agentRef, { 
-                locked: true,
-                lastDeniedDeviceId: localDeviceId
-            });
-            await signOut(auth);
-            toast({
-              variant: 'destructive',
-              title: 'Account Locked',
-              description: 'This account has been locked due to a login attempt from an unrecognized device. Please contact your administrator.',
-            });
-          }
-        } else {
-          // Account is not bound. Bind it to this device.
-          await updateDoc(agentRef, { deviceId: localDeviceId });
-          toast({ title: 'Success', description: 'Device successfully bound to your account.' });
-          router.push('/');
-        }
+        
+        // If all checks pass, login is successful
+        toast({ title: 'Success', description: 'Logged in successfully!' });
+        router.push('/');
       }
     } catch (error: any) {
       toast({
@@ -132,7 +90,7 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Enter your email below to login to your account. Your device will be registered upon first login.
+            Enter your email below to login to your account.
           </CardDescription>
         </CardHeader>
         <CardContent>
