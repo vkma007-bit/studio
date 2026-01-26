@@ -26,6 +26,7 @@ const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
   role: z.enum(['agent', 'manager', 'admin']),
+  managerId: z.string().optional(),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
@@ -56,8 +57,11 @@ export default function UserManagementPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       role: 'agent',
+      managerId: '',
     },
   });
+
+  const selectedRole = form.watch('role');
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -82,6 +86,10 @@ export default function UserManagementPage() {
       return { ...agent, role };
     });
   }, [agents, admins, managers]);
+  
+  const managersList = useMemo(() => {
+    return displayUsers.filter(u => u.role === 'manager');
+  }, [displayUsers]);
 
   const filteredUsers = useMemo(() => {
     if (!displayUsers) return [];
@@ -106,9 +114,17 @@ export default function UserManagementPage() {
       name: data.name,
       email: data.email,
       deactivated: false,
+      managerId: data.managerId || null,
     }, { merge: true });
 
-    // 2. Create role document if manager or admin
+    // 2. Clean up old role documents to handle role changes
+    const managerRoleCleanupRef = doc(firestore, 'roles_manager', data.uid);
+    const adminRoleCleanupRef = doc(firestore, 'roles_admin', data.uid);
+    batch.delete(managerRoleCleanupRef);
+    batch.delete(adminRoleCleanupRef);
+
+
+    // 3. Create new role document if manager or admin
     if (data.role === 'manager') {
       const managerRoleRef = doc(firestore, 'roles_manager', data.uid);
       batch.set(managerRoleRef, { isManager: true });
@@ -250,6 +266,24 @@ export default function UserManagementPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                
+                {selectedRole === 'agent' && (
+                  <div>
+                    <Label htmlFor="managerId">Assign to Manager (Optional)</Label>
+                    <Select onValueChange={(value) => form.setValue('managerId', value === 'none' ? '' : value)} defaultValue={form.getValues('managerId')}>
+                      <SelectTrigger id="managerId">
+                        <SelectValue placeholder="Select a manager" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">- No Manager -</SelectItem>
+                        {managersList.map(manager => (
+                          <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
                 <Button type="submit" disabled={isSubmitting} className="w-full">
                   <PlusCircle className="mr-2" />
                   {isSubmitting ? 'Onboarding...' : 'Onboard User'}

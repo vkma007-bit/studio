@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud, UserPlus } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud, UserPlus, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -47,56 +47,45 @@ export function Header() {
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
             {role === 'admin' && (
               <>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-foreground/80 text-foreground"
-                >
+                <Link href="/" className="transition-colors hover:text-foreground/80 text-foreground">
                   Admin Dashboard
                 </Link>
-                <Link
-                  href="/directory"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Voter Directory
                 </Link>
-                 <Link
-                  href="/my-voters"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                 <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   My Voters
                 </Link>
-                <Link
-                  href="/admin/users"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
                 </Link>
-                <Link
-                  href="/admin/bulk-assign"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Assign
                 </Link>
-                <Link
-                  href="/admin/bulk-upload"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Upload
                 </Link>
               </>
             )}
-            {(role === 'agent' || role === 'manager') && (
+             {role === 'manager' && (
               <>
-                <Link
-                  href="/my-voters"
-                  className="transition-colors hover:text-foreground/80 text-foreground"
-                >
+                <Link href="/manager" className="transition-colors hover:text-foreground/80 text-foreground">
+                  Manager Dashboard
+                </Link>
+                <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  My Voters
+                </Link>
+                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Voter Directory
+                </Link>
+              </>
+            )}
+            {role === 'agent' && (
+              <>
+                <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground">
                   My Dashboard
                 </Link>
-                <Link
-                  href="/directory"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
+                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Voter Directory
                 </Link>
               </>
@@ -182,59 +171,49 @@ export function Header() {
                {role === 'admin' && (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href="/">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
-                      Admin Dashboard
-                    </Link>
+                    <Link href="/"><LayoutDashboard className="mr-2 h-4 w-4" />Admin Dashboard</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/directory">
-                      <Users className="mr-2 h-4 w-4" />
-                      Voter Directory
-                    </Link>
+                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/my-voters">
-                      <Users className="mr-2 h-4 w-4" />
-                      My Voters
-                    </Link>
+                    <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/users">
-                      <Users className="mr-2 h-4 w-4" />
-                      User Management
-                    </Link>
+                    <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-assign">
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Bulk Assign
-                    </Link>
+                    <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-upload">
-                      <UploadCloud className="mr-2 h-4 w-4" />
-                      Bulk Upload
-                    </Link>
+                    <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
                )}
-               {(role === 'agent' || role === 'manager') && (
+                {role === 'manager' && (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href="/my-voters">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
-                      My Dashboard
-                    </Link>
+                    <Link href="/manager"><LayoutDashboard className="mr-2 h-4 w-4" />Manager Dashboard</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/directory">
-                      <Users className="mr-2 h-4 w-4" />
-                      Voter Directory
-                    </Link>
+                    <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuSeparator />
+                </>
+               )}
+               {role === 'agent' && (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/my-voters"><LayoutDashboard className="mr-2 h-4 w-4" />My Dashboard</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuSeparator />
                 </>
                )}
               {role === 'admin' && agents && agents.map((agent) => (
