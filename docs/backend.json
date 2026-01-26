@@ -116,6 +116,14 @@
         "deviceId": {
           "type": "string",
           "description": "A unique identifier for the device the user is bound to."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Indicates if the account is locked due to a device mismatch."
+        },
+        "lastDeniedDeviceId": {
+          "type": "string",
+          "description": "The ID of the device that caused the last login denial."
         }
       },
       "required": [

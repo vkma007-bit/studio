@@ -34,4 +34,6 @@ export type Agent = {
   phone?: string;
   managerId?: string;
   deviceId?: string;
+  locked?: boolean;
+  lastDeniedDeviceId?: string;
 };

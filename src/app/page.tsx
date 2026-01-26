@@ -4,13 +4,16 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent } from '@/lib/types';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, doc } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
+import { ShieldAlert } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -18,6 +21,7 @@ export default function HomePage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -53,6 +57,25 @@ export default function HomePage() {
       )
     );
   }, [voters, searchTerm]);
+  
+  const lockedAgents = useMemo(() => {
+    if (!agents) return [];
+    return agents.filter(agent => agent.locked);
+  }, [agents]);
+
+  const handleUnlock = (agentId: string) => {
+    if (!firestore) return;
+    const agentRef = doc(firestore, 'agents', agentId);
+    updateDocumentNonBlocking(agentRef, {
+        deviceId: null,
+        locked: false,
+        lastDeniedDeviceId: null
+    });
+    toast({
+        title: 'Account Unlocked',
+        description: 'The user can now log in to bind a new device.',
+    });
+  };
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -88,6 +111,40 @@ export default function HomePage() {
         {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
       </div>
       
+      <Card className="mb-8">
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+                <ShieldAlert className="h-6 w-6 text-destructive" />
+            </div>
+            <div>
+                <CardTitle>Locked Accounts</CardTitle>
+                <CardDescription>
+                These accounts are locked due to login attempts from unrecognized devices.
+                </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {agentsLoading ? <p>Loading security info...</p> : lockedAgents.length > 0 ? (
+            <div className="space-y-4">
+              {lockedAgents.map(agent => (
+                <div key={agent.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border bg-card-foreground/5">
+                  <div>
+                    <p className="font-semibold">{agent.name}</p>
+                    <p className="text-sm text-muted-foreground">{agent.email}</p>
+                    {agent.lastDeniedDeviceId && <p className="text-xs text-destructive font-mono mt-1">Denied Device ID: {agent.lastDeniedDeviceId}</p>}
+                  </div>
+                  <Button variant="destructive" onClick={() => handleUnlock(agent.id)}>Unlock</Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">No accounts are currently locked.</p>
+          )}
+        </CardContent>
+      </Card>
+
       <Card className="mb-8">
         <CardHeader>
           <CardTitle>Voter Stats by Part No.</CardTitle>

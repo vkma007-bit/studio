@@ -50,6 +50,17 @@ export default function LoginPage() {
         }
 
         const agentData = agentSnap.data();
+        if (agentData.locked) {
+            await signOut(auth);
+            toast({
+              variant: 'destructive',
+              title: 'Account Locked',
+              description: 'Your account is locked. Please contact an administrator.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
         const firestoreDeviceId = agentData.deviceId;
 
         if (firestoreDeviceId) {
@@ -59,12 +70,16 @@ export default function LoginPage() {
             toast({ title: 'Success', description: 'Logged in successfully!' });
             router.push('/');
           } else {
-            // Wrong device.
+            // Wrong device. Lock account and notify admin.
+            await updateDoc(agentRef, { 
+                locked: true,
+                lastDeniedDeviceId: localDeviceId
+            });
             await signOut(auth);
             toast({
               variant: 'destructive',
-              title: 'Login Failed',
-              description: 'This account is bound to another device.',
+              title: 'Account Locked',
+              description: 'This account has been locked due to a login attempt from an unrecognized device. Please contact your administrator.',
             });
           }
         } else {
