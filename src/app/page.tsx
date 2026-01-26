@@ -169,10 +169,18 @@ export default function HomePage() {
 
   const crossIdentifiedVoters = useMemo(() => {
     if (!voters) return [];
-    return voters.filter(voter => 
-      voter.identifiedByAgentId && 
-      (voter.assignedAgentId !== voter.identifiedByAgentId)
-    );
+    return voters.filter(voter => {
+      // Must be identified by someone to be in this report
+      if (!voter.identifiedByAgentId) {
+        return false;
+      }
+      // If the voter is unassigned, but was identified, include them.
+      if (!voter.assignedAgentId) {
+        return true;
+      }
+      // If the voter is assigned, include them only if the identifier is different.
+      return voter.assignedAgentId !== voter.identifiedByAgentId;
+    });
   }, [voters]);
 
 
@@ -269,11 +277,11 @@ export default function HomePage() {
                                <div className="space-y-2 pt-2 text-sm">
                                  <div className="flex justify-between items-center p-2 rounded-md border bg-background">
                                      <p className="text-muted-foreground">Assigned To:</p>
-                                     <p className="font-semibold">{agentMap.get(voter.assignedAgentId!) || 'Unassigned'}</p>
+                                     <p className="font-semibold">{voter.assignedAgentId ? (agentMap.get(voter.assignedAgentId) || 'Unknown Agent') : 'Unassigned'}</p>
                                  </div>
                                  <div className="flex justify-between items-center p-2 rounded-md border bg-background">
                                      <p className="text-muted-foreground">Identified By:</p>
-                                     <p className="font-semibold">{agentMap.get(voter.identifiedByAgentId!) || 'N/A'}</p>
+                                     <p className="font-semibold">{voter.identifiedByAgentId ? (agentMap.get(voter.identifiedByAgentId) || 'Unknown Agent') : 'N/A'}</p>
                                  </div>
                                </div>
                             </AccordionContent>
