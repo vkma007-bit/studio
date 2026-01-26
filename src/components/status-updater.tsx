@@ -15,6 +15,7 @@ import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthRole } from '@/hooks/use-auth-role';
 
 const STATUS_OPTIONS: VoterStatus[] = [
     "New",
@@ -56,11 +57,18 @@ export function StatusUpdater({ initialStatus, voterId }: { initialStatus: Voter
   const [status, setStatus] = useState<VoterStatus>(initialStatus);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { user } = useAuthRole();
 
   const handleStatusChange = (newStatus: VoterStatus) => {
     setStatus(newStatus);
     const voterRef = doc(firestore, 'voters', voterId);
-    updateDocumentNonBlocking(voterRef, { status: newStatus });
+    
+    const updateData: { status: VoterStatus; identifiedByAgentId?: string } = { status: newStatus };
+    if (newStatus === 'Identified' && user) {
+      updateData.identifiedByAgentId = user.uid;
+    }
+
+    updateDocumentNonBlocking(voterRef, updateData);
     toast({ title: "Status Updated", description: `Voter status changed to ${newStatus}` });
   };
 
