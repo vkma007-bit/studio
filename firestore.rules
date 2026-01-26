@@ -2,8 +2,8 @@
  * Core Philosophy:
  * This ruleset implements a role-based access control (RBAC) model with three primary roles: Admin, Manager, and Agent.
  * Admins have full read and write access to all data.
- * Managers have broad read and write access, but cannot overwrite existing phone numbers.
- * Agents have restricted access. They can read voters assigned to them and update status, notes, and empty contact fields.
+ * Managers have broad read and write access.
+ * Agents can read voters and update most fields, but cannot change assignments.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
@@ -36,24 +36,20 @@ service cloud.firestore {
     match /voters/{voterId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isSignedIn();
+      allow create: if isSignedIn(); // Create is handled by AddVoterDialog which is only visible to Admin/Manager
 
       allow update: if
         // Admins can do anything.
         isAdmin() ||
-        // Managers have broad permissions, can change assignment, but can't overwrite phone.
+        // Managers can update most fields including assignment.
         (
           isManager() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes', 'identifiedByAgentId']) &&
-          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes', 'identifiedByAgentId'])
         ) ||
-        // ANY signed in agent can update status, notes, and empty contact fields. They cannot re-assign.
+        // ANY signed in user (acting as an agent) can update voter details, but cannot re-assign.
         (
           isSignedIn() &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'notes', 'identifiedByAgentId']) &&
-          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == '')) &&
-          (!('address' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.address == null || resource.data.address == '')) &&
-          (!('photoUrl' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.photoUrl == null || resource.data.photoUrl == '')) &&
           // When identifying, the agent must set themselves as the identifier
           (!('identifiedByAgentId' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.identifiedByAgentId == request.auth.uid)
         );

@@ -100,10 +100,6 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     setOpen(false);
   };
   
-  const canAdminOverwrite = role === 'admin';
-  const isPhoneEditable = canAdminOverwrite || !voter.phone?.trim();
-  const isAddressEditable = canAdminOverwrite || !voter.address?.trim();
-  const isPhotoEditable = canAdminOverwrite || !voter.photoUrl?.trim();
   const isEpicIdEditable = role === 'admin' || role === 'manager';
 
   return (
@@ -133,21 +129,11 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" {...form.register('phone')} disabled={!isPhoneEditable} />
-            {!isPhoneEditable && (
-              <p className="text-xs text-muted-foreground mt-1">
-                An existing phone number can only be changed by an Admin.
-              </p>
-            )}
+            <Input id="phone" {...form.register('phone')} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="address">Address</Label>
-            <Textarea id="address" {...form.register('address')} disabled={!isAddressEditable} />
-             {!isAddressEditable && (
-              <p className="text-xs text-muted-foreground mt-1">
-                An existing address can only be changed by an Admin.
-              </p>
-            )}
+            <Textarea id="address" {...form.register('address')} />
           </div>
            <div className="grid gap-2">
             <Label htmlFor="notes">Notes</Label>
@@ -155,12 +141,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="photo">Photo</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={!isPhotoEditable} />
-             {!isPhotoEditable && (
-              <p className="text-xs text-muted-foreground mt-1">
-                An existing photo can only be changed by an Admin.
-              </p>
-            )}
+            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
           </div>
           {form.watch('photoUrl') && (
             <div className="flex justify-center">
