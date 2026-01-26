@@ -95,13 +95,14 @@ export default function HomePage() {
 
     const votersByEpicId: { [epicId: string]: Voter[] } = {};
 
-    // Group voters by non-empty epicId
+    // Group voters by non-empty, lowercase, trimmed epicId
     voters.forEach(voter => {
       if (voter.epicId && voter.epicId.trim() !== '') {
-        if (!votersByEpicId[voter.epicId]) {
-          votersByEpicId[voter.epicId] = [];
+        const cleanedEpicId = voter.epicId.trim().toLowerCase();
+        if (!votersByEpicId[cleanedEpicId]) {
+          votersByEpicId[cleanedEpicId] = [];
         }
-        votersByEpicId[voter.epicId].push(voter);
+        votersByEpicId[cleanedEpicId].push(voter);
       }
     });
 
