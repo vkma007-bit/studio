@@ -96,7 +96,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             <div className="flex-grow">
               <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
             </div>
-            <VoterEditDialog voter={voter} />
+            <VoterEditDialog voter={voter} role={role} />
           </div>
         </div>
       ) : (
@@ -111,7 +111,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             {showDirectoryControls && (
               <div className='flex-shrink-0 flex gap-2'>
                 <AssignAgentDialog agents={agents} voter={voter} />
-                <VoterEditDialog voter={voter} />
+                <VoterEditDialog voter={voter} role={role} />
               </div>
             )}
         </div>

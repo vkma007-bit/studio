@@ -41,11 +41,19 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isSignedIn();
-      // Admins can update any field. Managers can update contact/status fields on any voter.
-      // Agents can only update contact/status fields on voters assigned to them.
+      // Admins can update any field. Managers and Agents can only update contact/status fields.
+      // Furthermore, agents/managers can only edit a phone number if it's not already set.
       allow update: if isAdmin() ||
-        (isManager() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId'])) ||
-        (isSignedIn() && resource.data.assignedAgentId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress']));
+        (
+          isManager() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId']) &&
+          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
+        ) ||
+        (
+          isSignedIn() && resource.data.assignedAgentId == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress']) &&
+          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
+        );
       allow delete: if isAdmin();
     }
 

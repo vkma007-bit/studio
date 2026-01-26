@@ -36,9 +36,10 @@ type VoterEditFormValues = z.infer<typeof formSchema>;
 
 interface VoterEditDialogProps {
   voter: Voter;
+  role: 'admin' | 'manager' | 'agent' | null;
 }
 
-export function VoterEditDialog({ voter }: VoterEditDialogProps) {
+export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -90,6 +91,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     }
     setOpen(false);
   };
+  
+  const isPhoneEditable = role === 'admin' || !voter.phone?.trim();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -109,7 +112,12 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
           <div className="grid gap-2">
             <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" {...form.register('phone')} />
+            <Input id="phone" {...form.register('phone')} disabled={!isPhoneEditable} />
+            {!isPhoneEditable && (
+              <p className="text-xs text-muted-foreground mt-1">
+                An existing phone number can only be changed by an Admin.
+              </p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="address">Address</Label>
