@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,7 +16,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Agent, Voter } from '@/lib/types';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
@@ -61,6 +61,21 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
       photoUrl: '',
     },
   });
+  
+  const votersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'voters')) : null, [firestore]);
+  const { data: votersData } = useCollection<Voter>(votersQuery);
+
+  const uniquePollingStations = useMemo(() => {
+    if (!votersData) return { names: [], addresses: [] };
+    const names = new Set<string>();
+    const addresses = new Set<string>();
+    votersData.forEach(voter => {
+      if (voter.pollingStationName) names.add(voter.pollingStationName);
+      if (voter.pollingStationAddress) addresses.add(voter.pollingStationAddress);
+    });
+    return { names: Array.from(names), addresses: Array.from(addresses) };
+  }, [votersData]);
+
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -212,11 +227,21 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           </div>
            <div>
               <Label htmlFor="pollingStationName">Polling Station Name</Label>
-              <Input id="pollingStationName" {...form.register('pollingStationName')} />
+              <Input id="pollingStationName" {...form.register('pollingStationName')} list="polling-station-names" />
+              <datalist id="polling-station-names">
+                {uniquePollingStations.names.map(name => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
           </div>
            <div>
               <Label htmlFor="pollingStationAddress">Polling Station Address</Label>
-              <Input id="pollingStationAddress" {...form.register('pollingStationAddress')} />
+              <Input id="pollingStationAddress" {...form.register('pollingStationAddress')} list="polling-station-addresses" />
+               <datalist id="polling-station-addresses">
+                {uniquePollingStations.addresses.map(address => (
+                  <option key={address} value={address} />
+                ))}
+              </datalist>
           </div>
 
           <div>
