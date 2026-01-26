@@ -53,7 +53,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="flex flex-row items-start gap-4 p-4 bg-card/50">
         <Avatar className="h-12 w-12 border-2 border-primary/20 relative flex-shrink-0">
-          {voter.photoUrl ? (
+          {voter.photoUrl && canSeeContactInfo ? (
             <Image src={voter.photoUrl} alt={voter.name} fill className="object-cover rounded-full" sizes='48px' />
           ) : (
             <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>

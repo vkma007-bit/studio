@@ -57,7 +57,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       epicId: canSeeAndEditContactInfo ? voter.epicId || '' : '',
       phone: canSeeAndEditContactInfo ? voter.phone || '' : '',
       address: canSeeAndEditContactInfo ? voter.address || '' : '',
-      photoUrl: voter.photoUrl || '',
+      photoUrl: canSeeAndEditContactInfo ? voter.photoUrl || '' : '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
       notes: voter.notes || '',
@@ -80,9 +80,6 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     const updateData: Partial<Voter> = {};
     
     // Non-sensitive fields that can always be updated
-    const photoUrl = data.photoUrl;
-    if (photoUrl !== voter.photoUrl) updateData.photoUrl = photoUrl;
-
     const pollingStationName = data.pollingStationName?.trim();
     if (pollingStationName !== voter.pollingStationName) updateData.pollingStationName = pollingStationName;
     
@@ -102,11 +99,15 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
 
       const address = data.address?.trim();
       if (address !== voter.address) updateData.address = address;
+      
+      const photoUrl = data.photoUrl;
+      if (photoUrl !== voter.photoUrl) updateData.photoUrl = photoUrl;
     } else {
       // If user cannot see contact info, they can only ADD it if it's currently empty
       if (!voter.epicId && data.epicId) updateData.epicId = data.epicId.trim();
       if (!voter.phone && data.phone) updateData.phone = data.phone.trim();
       if (!voter.address && data.address) updateData.address = data.address.trim();
+      if (!voter.photoUrl && data.photoUrl) updateData.photoUrl = data.photoUrl;
     }
 
 
@@ -169,15 +170,21 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" {...form.register('notes')} />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="photo">Photo</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
-          </div>
-          {form.watch('photoUrl') && (
-            <div className="flex justify-center">
-                <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
-            </div>
+          
+          {(canSeeAndEditContactInfo || !voter.photoUrl) && (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="photo">Photo</Label>
+                <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
+              </div>
+              {form.watch('photoUrl') && (
+                <div className="flex justify-center">
+                    <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
+                </div>
+              )}
+            </>
           )}
+
            <div className="grid gap-2">
             <Label htmlFor="pollingStationName">Polling Station</Label>
             <Input id="pollingStationName" {...form.register('pollingStationName')} />
