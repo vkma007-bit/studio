@@ -133,28 +133,37 @@ export default function HomePage() {
   const duplicateVoters = useMemo(() => {
     if (!voters) return [];
 
-    const votersByEpicId: { [epicId: string]: Voter[] } = {};
+    const votersByPart: { [partNo: string]: Voter[] } = {};
 
-    // Group voters by non-empty, lowercase, trimmed epicId
+    // 1. Group voters by partNo
     voters.forEach(voter => {
-      if (voter.epicId && voter.epicId.trim() !== '') {
-        const cleanedEpicId = voter.epicId.trim().toLowerCase();
-        if (!votersByEpicId[cleanedEpicId]) {
-          votersByEpicId[cleanedEpicId] = [];
-        }
-        votersByEpicId[cleanedEpicId].push(voter);
+      if (!votersByPart[voter.partNo]) {
+        votersByPart[voter.partNo] = [];
       }
+      votersByPart[voter.partNo].push(voter);
     });
 
-    const duplicates: { epicId: string; voters: Voter[] }[] = [];
+    const duplicates: { partNo: string; epicId: string; voters: Voter[] }[] = [];
 
-    // Filter for groups with more than one unique partNo
-    for (const epicId in votersByEpicId) {
-      const group = votersByEpicId[epicId];
-      if (group.length > 1) {
-        const partNos = new Set(group.map(v => v.partNo));
-        if (partNos.size > 1) {
-          duplicates.push({ epicId, voters: group });
+    // 2. For each part, find duplicate epicIds
+    for (const partNo in votersByPart) {
+      const partVoters = votersByPart[partNo];
+      const votersByEpicIdInPart: { [epicId: string]: Voter[] } = {};
+
+      partVoters.forEach(voter => {
+        if (voter.epicId && voter.epicId.trim() !== '') {
+          const cleanedEpicId = voter.epicId.trim().toLowerCase();
+          if (!votersByEpicIdInPart[cleanedEpicId]) {
+            votersByEpicIdInPart[cleanedEpicId] = [];
+          }
+          votersByEpicIdInPart[cleanedEpicId].push(voter);
+        }
+      });
+      
+      for (const epicId in votersByEpicIdInPart) {
+        const group = votersByEpicIdInPart[epicId];
+        if (group.length > 1) {
+          duplicates.push({ partNo, epicId, voters: group });
         }
       }
     }
@@ -207,20 +216,21 @@ export default function HomePage() {
                   <div>
                       <CardTitle>Duplicate Records Detected</CardTitle>
                       <CardDescription>
-                      The following voters appear in multiple parts based on their Voter ID (EPIC).
+                      The following voters have duplicate entries within the same part, based on their Voter ID (EPIC). This is likely a data entry error and should be reviewed.
                       </CardDescription>
                   </div>
               </div>
             </CardHeader>
             <CardContent>
                 <Accordion type="multiple" className="w-full space-y-2">
-                    {duplicateVoters.map(({ epicId, voters }) => (
-                        <AccordionItem value={epicId} key={epicId} className="border rounded-lg px-4 bg-card-foreground/5">
+                    {duplicateVoters.map(({ partNo, epicId, voters }) => (
+                        <AccordionItem value={`${partNo}-${epicId}`} key={`${partNo}-${epicId}`} className="border rounded-lg px-4 bg-card-foreground/5">
                             <AccordionTrigger>
                                 <div className="flex justify-between items-center w-full pr-4">
                                     <div className='text-left'>
                                         <p className="font-medium">{voters[0].name}</p>
-                                        <p className="text-sm font-mono text-muted-foreground">{epicId}</p>
+                                        <p className="text-sm font-mono text-muted-foreground">Voter ID: {epicId}</p>
+                                        <p className="text-sm text-muted-foreground">in Part No: {partNo}</p>
                                     </div>
                                     <Badge variant="destructive">{voters.length} Records</Badge>
                                 </div>
@@ -230,8 +240,8 @@ export default function HomePage() {
                                  {voters.map(voter => (
                                      <div key={voter.id} className="flex justify-between items-center p-2 rounded-md border text-sm">
                                          <div>
-                                             <p><span className="font-semibold">Part No:</span> {voter.partNo}</p>
                                              <p><span className="font-semibold">Serial No:</span> {voter.serialNo}</p>
+                                             <p><span className="font-semibold">Age:</span> {voter.age}, <span className="font-semibold">Gender:</span> {voter.gender}</p>
                                          </div>
                                          <p className="text-muted-foreground truncate max-w-xs">{voter.address}</p>
                                      </div>
