@@ -14,6 +14,17 @@ import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 type VoterCardProps = {
   voter: Voter;
@@ -63,6 +74,35 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
       });
     }
   };
+  
+  const IdentifyButtonWithConfirm = () => (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          title={voter.status === 'Identified' ? "Revert Identification" : "Mark as Identified"}
+        >
+          <UserCheck className={cn("h-4 w-4", voter.status === 'Identified' && "text-primary")} />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {voter.status === 'Identified'
+              ? `This will revert the status of ${voter.name} back to "New". Are you sure you want to continue?`
+              : `This will mark ${voter.name} as "Identified" by you. This is an important step.`
+            }
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleIdentifyClick}>Continue</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -149,14 +189,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             <div className="flex-grow">
               <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
             </div>
-             <Button
-                variant="outline"
-                size="icon"
-                onClick={handleIdentifyClick}
-                title={voter.status === 'Identified' ? "Revert Identification" : "Mark as Identified"}
-            >
-                <UserCheck className={cn("h-4 w-4", voter.status === 'Identified' && "text-primary")} />
-            </Button>
+            <IdentifyButtonWithConfirm />
             <VoterEditDialog voter={voter} />
           </div>
         </div>
@@ -171,14 +204,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             </div>
             {canEdit && variant === 'basic' && (
               <div className='flex-shrink-0 flex gap-2'>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleIdentifyClick}
-                    title={voter.status === 'Identified' ? "Revert Identification" : "Mark as Identified"}
-                >
-                    <UserCheck className={cn("h-4 w-4", voter.status === 'Identified' && "text-primary")} />
-                </Button>
+                <IdentifyButtonWithConfirm />
                 {canAssign && <AssignAgentDialog agents={agents} voter={voter} />}
                 <VoterEditDialog voter={voter} />
               </div>
