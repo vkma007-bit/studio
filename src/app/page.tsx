@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
-import { Voter, Agent } from '@/lib/types';
+import { Voter, Agent, VoterStatus } from '@/lib/types';
 import { collection, query, doc } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,16 @@ import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, Users } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Badge } from '@/components/ui/badge';
 
 const ITEMS_PER_PAGE = 12;
+
+const STATUS_ORDER: VoterStatus[] = [
+    "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
+    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
+];
 
 export default function HomePage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
@@ -25,6 +32,7 @@ export default function HomePage() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [filterAgentId, setFilterAgentId] = useState<string>('all');
   
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user || role !== 'admin') return null;
@@ -48,16 +56,68 @@ export default function HomePage() {
       router.push('/my-voters');
     }
   }, [isUserLoading, isRoleLoading, user, role, router]);
+  
+  const agentStats = useMemo(() => {
+    if (!agents || !voters) return [];
+
+    const getStats = (voterList: Voter[]) => {
+      const initialCounts = STATUS_ORDER.reduce((acc, status) => {
+          acc[status] = 0;
+          return acc;
+      }, {} as Record<VoterStatus, number>);
+
+      return voterList.reduce((acc, voter) => {
+          acc[voter.status] = (acc[voter.status] || 0) + 1;
+          return acc;
+      }, initialCounts);
+    };
+
+    const statsByAgent = agents.map(agent => ({
+        id: agent.id,
+        name: agent.name,
+        totalVoters: voters.filter(v => v.assignedAgentId === agent.id).length,
+        statusCounts: getStats(voters.filter(v => v.assignedAgentId === agent.id)),
+    }));
+
+    const unassignedVoters = voters.filter(v => !v.assignedAgentId);
+    const unassignedStat = {
+        id: 'unassigned',
+        name: 'Unassigned Voters',
+        totalVoters: unassignedVoters.length,
+        statusCounts: getStats(unassignedVoters),
+    };
+    
+    return [unassignedStat, ...statsByAgent];
+  }, [agents, voters]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
-    return voters.filter((voter) =>
-      Object.values(voter).some((value) =>
-        String(value).toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    );
-  }, [voters, searchTerm]);
+    let result = voters;
+
+    if (filterAgentId !== 'all') {
+        if (filterAgentId === 'unassigned') {
+            result = result.filter(voter => !voter.assignedAgentId);
+        } else {
+            result = result.filter(voter => voter.assignedAgentId === filterAgentId);
+        }
+    }
+
+    if (searchTerm) {
+        result = result.filter((voter) =>
+        Object.values(voter).some((value) =>
+            String(value).toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        );
+    }
+    return result;
+  }, [voters, searchTerm, filterAgentId]);
   
+  const filterAgentName = useMemo(() => {
+    if (filterAgentId === 'all') return null;
+    if (filterAgentId === 'unassigned') return 'Unassigned Voters';
+    return agents?.find(a => a.id === filterAgentId)?.name || null;
+  }, [filterAgentId, agents]);
+
   const lockedAgents = useMemo(() => {
     if (!agents) return [];
     return agents.filter(agent => agent.locked);
@@ -144,6 +204,54 @@ export default function HomePage() {
           )}
         </CardContent>
       </Card>
+      
+      <Card className="mb-8">
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+                <CardTitle>Agent Assignments & Status</CardTitle>
+                <CardDescription>
+                    Click an agent to filter the directory below. Click again to clear the filter.
+                </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {agentsLoading || votersLoading ? <p>Loading agent stats...</p> : (
+            <Accordion type="single" collapsible className="w-full" value={filterAgentId} onValueChange={(value) => setFilterAgentId(value || 'all')}>
+              {agentStats.map(stat => (
+                <AccordionItem value={stat.id} key={stat.id}>
+                  <AccordionTrigger>
+                    <div className="flex justify-between items-center w-full pr-4">
+                      <span className="font-medium">{stat.name}</span>
+                      <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
+                        {stat.totalVoters} Voters
+                      </Badge>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {stat.totalVoters > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 text-sm p-2">
+                        {STATUS_ORDER.map(status => (
+                          <div key={status} className="flex justify-between items-center bg-muted/50 p-2 rounded-md">
+                            <span className="text-muted-foreground">{status}</span>
+                            <span className="font-bold">{stat.statusCounts[status] || 0}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground text-sm px-4 py-2">No voters to show.</p>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="mb-8">
         <CardHeader>
@@ -164,7 +272,11 @@ export default function HomePage() {
       </Card>
 
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">Voter Directory ({filteredVoters.length})</h2>
+        <h2 className="text-2xl font-bold">
+            {filterAgentName ? `Voter Directory (for ${filterAgentName})` : 'Voter Directory'}
+            {' '}
+            ({filteredVoters.length})
+        </h2>
         <Input
           placeholder="Search voters..."
           className="max-w-sm"
