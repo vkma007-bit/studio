@@ -5,9 +5,9 @@ import { useAuthRole } from '@/hooks/use-auth-role';
 import { Voter } from '@/lib/types';
 import { collection, query } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useRouter } from 'next/navigation';
-import { PieChart as PieChartIcon } from 'lucide-react';
+import { PieChart as PieChartIcon, Users as UsersIcon } from 'lucide-react';
 
 export default function VoterStatsPage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
@@ -46,9 +46,42 @@ export default function VoterStatsPage() {
       });
   }, [voters]);
 
+  const genderStats = useMemo(() => {
+    if (!voters) return [];
+    const stats: { [key: string]: number } = { Male: 0, Female: 0, Other: 0 };
+    voters.forEach((voter) => {
+      if (voter.gender && stats.hasOwnProperty(voter.gender)) {
+        stats[voter.gender]++;
+      }
+    });
+    return [
+      { name: 'Male', value: stats.Male },
+      { name: 'Female', value: stats.Female },
+      { name: 'Other', value: stats.Other },
+    ].filter(item => item.value > 0);
+  }, [voters]);
+
+  const GENDER_COLORS = [
+    'hsl(var(--chart-1))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-3))',
+  ];
+
   if (isUserLoading || isRoleLoading || votersLoading || role !== 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading stats...</div>;
   }
+  
+  const CustomTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="p-2 bg-background border rounded-md shadow-lg">
+          <p className="font-bold">{`${payload[0].name}`}</p>
+          <p className="text-sm text-muted-foreground">{`Voters: ${payload[0].value}`}</p>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
     <div className="container mx-auto p-4 md:p-8">
@@ -58,31 +91,66 @@ export default function VoterStatsPage() {
             </h1>
             <p className="text-muted-foreground">A breakdown of voter data across different metrics.</p>
         </div>
-      <Card>
-        <CardHeader>
-             <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                    <PieChartIcon className="h-6 w-6 text-primary" />
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+              <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                      <UsersIcon className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                      <CardTitle>Voter Distribution by Gender</CardTitle>
+                      <CardDescription>An overview of gender demographics in the voter list.</CardDescription>
+                  </div>
+              </div>
+          </CardHeader>
+          <CardContent className='pt-6'>
+            <ResponsiveContainer width="100%" height={400}>
+                <PieChart>
+                  <Pie 
+                    data={genderStats} 
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%" 
+                    cy="50%" 
+                    outerRadius={150} 
+                  >
+                      {genderStats.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={GENDER_COLORS[index % GENDER_COLORS.length]} />
+                      ))}
+                  </Pie>
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend />
+                </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                        <PieChartIcon className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                        <CardTitle>Voter Count by Part Number</CardTitle>
+                        <CardDescription>This chart shows the distribution of voters across all part numbers in the database.</CardDescription>
+                    </div>
                 </div>
-                <div>
-                    <CardTitle>Voter Count by Part Number</CardTitle>
-                    <CardDescription>This chart shows the distribution of voters across all part numbers in the database.</CardDescription>
-                </div>
-            </div>
-        </CardHeader>
-        <CardContent className='pt-6'>
-          <ResponsiveContainer width="100%" height={400}>
-            <BarChart data={partNoStats}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="partNo" angle={-45} textAnchor="end" height={80} interval={0} />
-              <YAxis allowDecimals={false} />
-              <Tooltip />
-              <Legend verticalAlign="top" />
-              <Bar dataKey="count" fill="hsl(var(--primary))" name="Voters" />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+            </CardHeader>
+            <CardContent className='pt-6'>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={partNoStats}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="partNo" angle={-45} textAnchor="end" height={80} interval={0} />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip />
+                  <Legend verticalAlign="top" />
+                  <Bar dataKey="count" fill="hsl(var(--primary))" name="Voters" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
