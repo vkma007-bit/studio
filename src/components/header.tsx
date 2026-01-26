@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -70,6 +70,12 @@ export function Header() {
                   className="transition-colors hover:text-foreground/80 text-foreground/60"
                 >
                   User Management
+                </Link>
+                <Link
+                  href="/admin/bulk-assign"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  Bulk Assign
                 </Link>
                 <Link
                   href="/admin/bulk-upload"
@@ -203,6 +209,12 @@ export function Header() {
                     <Link href="/admin/users">
                       <Users className="mr-2 h-4 w-4" />
                       User Management
+                    </Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-assign">
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Bulk Assign
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
