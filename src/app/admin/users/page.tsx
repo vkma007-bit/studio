@@ -299,7 +299,7 @@ export default function UserManagementPage() {
                       <SelectItem value="agent">Agent</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
-                      {role === 'superadmin' && <SelectItem value="superadmin">Super Admin</SelectItem>}
+                      {(role === 'admin' || role === 'superadmin') && <SelectItem value="superadmin">Super Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>

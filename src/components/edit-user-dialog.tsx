@@ -160,7 +160,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
                     <SelectItem value="agent">Agent</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
-                    {currentUserRole === 'superadmin' && <SelectItem value="superadmin">Super Admin</SelectItem>}
+                    {(currentUserRole === 'admin' || currentUserRole === 'superadmin') && <SelectItem value="superadmin">Super Admin</SelectItem>}
                 </SelectContent>
                 </Select>
             </div>

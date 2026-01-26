@@ -92,12 +92,12 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for the `roles_superadmin` collection. Only super admins can manage other super admins.
+     * Rules for the `roles_superadmin` collection. Admins and Super Admins can manage super admins.
      */
      match /roles_superadmin/{userId} {
-      allow get: if isSuperAdmin() || (isSignedIn() && request.auth.uid == userId);
-      allow list: if isSuperAdmin();
-      allow create, update, delete: if isSuperAdmin();
+      allow get: if isSuperAdmin() || isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin() || isAdmin();
+      allow create, update, delete: if isSuperAdmin() || isAdmin();
     }
 
     /**
