@@ -21,18 +21,19 @@ import { doc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Pencil } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useAuthRole } from '@/hooks/use-auth-role';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
-  role: z.enum(['agent', 'manager', 'admin']),
+  role: z.enum(['agent', 'manager', 'admin', 'superadmin']),
   managerId: z.string().optional(),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
 
 type DisplayUser = Agent & {
-    role: 'admin' | 'manager' | 'agent';
+    role: 'superadmin' | 'admin' | 'manager' | 'agent';
 };
 
 interface EditUserDialogProps {
@@ -45,6 +46,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
   const [isSubmitting, setIsSubmitting] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { role: currentUserRole } = useAuthRole();
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(formSchema),
@@ -84,10 +86,12 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
     // 2. Clean up old role documents to handle role changes
     const managerRoleCleanupRef = doc(firestore, 'roles_manager', userId);
     const adminRoleCleanupRef = doc(firestore, 'roles_admin', userId);
+    const superAdminRoleCleanupRef = doc(firestore, 'roles_superadmin', userId);
     batch.delete(managerRoleCleanupRef);
     batch.delete(adminRoleCleanupRef);
+    batch.delete(superAdminRoleCleanupRef);
 
-    // 3. Create new role document if manager or admin
+    // 3. Create new role document if needed
     if (data.role === 'manager') {
       const managerRoleRef = doc(firestore, 'roles_manager', userId);
       batch.set(managerRoleRef, { isManager: true });
@@ -95,6 +99,10 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
     if (data.role === 'admin') {
       const adminRoleRef = doc(firestore, 'roles_admin', userId);
       batch.set(adminRoleRef, { isAdmin: true });
+    }
+    if (data.role === 'superadmin') {
+      const superAdminRoleRef = doc(firestore, 'roles_superadmin', userId);
+      batch.set(superAdminRoleRef, { isSuperAdmin: true });
     }
 
     try {
@@ -144,7 +152,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
             </div>
             <div>
                 <Label htmlFor="role-edit">Role</Label>
-                <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin')} defaultValue={form.getValues('role')}>
+                <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin' | 'superadmin')} defaultValue={form.getValues('role')}>
                 <SelectTrigger id="role-edit">
                     <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
@@ -152,6 +160,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
                     <SelectItem value="agent">Agent</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
+                    {currentUserRole === 'superadmin' && <SelectItem value="superadmin">Super Admin</SelectItem>}
                 </SelectContent>
                 </Select>
             </div>

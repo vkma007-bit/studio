@@ -50,7 +50,7 @@ export default function BulkUploadPage() {
   const { toast } = useToast();
   
   useEffect(() => {
-    if (!isRoleLoading && role !== 'admin') {
+    if (!isRoleLoading && role !== 'superadmin') {
       router.push('/my-voters');
     }
   }, [role, isRoleLoading, router]);
@@ -224,7 +224,7 @@ export default function BulkUploadPage() {
     toast({ title: 'Import Complete', description: `Added: ${summary.added}, Updated: ${summary.updated}, Skipped: ${summary.skipped}, Errors: ${summary.errors}` });
   };
   
-  if (isRoleLoading || role !== 'admin') {
+  if (isRoleLoading || role !== 'superadmin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
 

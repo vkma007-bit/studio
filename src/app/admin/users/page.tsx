@@ -27,14 +27,14 @@ const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
-  role: z.enum(['agent', 'manager', 'admin']),
+  role: z.enum(['agent', 'manager', 'admin', 'superadmin']),
   managerId: z.string().optional(),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
 
 type DisplayUser = Agent & {
-    role: 'admin' | 'manager' | 'agent';
+    role: 'superadmin' | 'admin' | 'manager' | 'agent';
 };
 
 export default function UserManagementPage() {
@@ -51,10 +51,12 @@ export default function UserManagementPage() {
   const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
   const adminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_admin')) : null, [firestore]);
   const managersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_manager')) : null, [firestore]);
+  const superAdminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_superadmin')) : null, [firestore]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
   const { data: admins, isLoading: adminsLoading } = useCollection(adminsQuery);
   const { data: managers, isLoading: managersLoading } = useCollection(managersQuery);
+  const { data: superAdmins, isLoading: superAdminsLoading } = useCollection(superAdminsQuery);
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(formSchema),
@@ -67,28 +69,32 @@ export default function UserManagementPage() {
   const selectedRole = form.watch('role');
 
   useEffect(() => {
+    const isAdminOrSuperAdmin = role === 'admin' || role === 'superadmin';
     if (isUserLoading || isRoleLoading) return;
-    if (!user || role !== 'admin') {
+    if (!user || !isAdminOrSuperAdmin) {
       router.push('/login');
     }
   }, [isUserLoading, isRoleLoading, user, role, router]);
 
   const displayUsers = useMemo(() => {
-    if (!agents || !admins || !managers) return [];
+    if (!agents || !admins || !managers || !superAdmins) return [];
     
+    const superAdminIds = new Set(superAdmins.map(s => s.id));
     const adminIds = new Set(admins.map(a => a.id));
     const managerIds = new Set(managers.map(m => m.id));
 
     return agents.map(agent => {
-      let role: 'admin' | 'manager' | 'agent' = 'agent';
-      if (adminIds.has(agent.id)) {
+      let role: 'superadmin' | 'admin' | 'manager' | 'agent' = 'agent';
+      if (superAdminIds.has(agent.id)) {
+        role = 'superadmin';
+      } else if (adminIds.has(agent.id)) {
         role = 'admin';
       } else if (managerIds.has(agent.id)) {
         role = 'manager';
       }
       return { ...agent, role };
     });
-  }, [agents, admins, managers]);
+  }, [agents, admins, managers, superAdmins]);
   
   const managersList = useMemo(() => {
     return displayUsers.filter(u => u.role === 'manager');
@@ -123,11 +129,12 @@ export default function UserManagementPage() {
     // 2. Clean up old role documents to handle role changes
     const managerRoleCleanupRef = doc(firestore, 'roles_manager', data.uid);
     const adminRoleCleanupRef = doc(firestore, 'roles_admin', data.uid);
+    const superAdminRoleCleanupRef = doc(firestore, 'roles_superadmin', data.uid);
     batch.delete(managerRoleCleanupRef);
     batch.delete(adminRoleCleanupRef);
+    batch.delete(superAdminRoleCleanupRef);
 
-
-    // 3. Create new role document if manager or admin
+    // 3. Create new role document if needed
     if (data.role === 'manager') {
       const managerRoleRef = doc(firestore, 'roles_manager', data.uid);
       batch.set(managerRoleRef, { isManager: true });
@@ -136,6 +143,11 @@ export default function UserManagementPage() {
       const adminRoleRef = doc(firestore, 'roles_admin', data.uid);
       batch.set(adminRoleRef, { isAdmin: true });
     }
+    if (data.role === 'superadmin') {
+      const superAdminRoleRef = doc(firestore, 'roles_superadmin', data.uid);
+      batch.set(superAdminRoleRef, { isSuperAdmin: true });
+    }
+
 
     try {
       await batch.commit();
@@ -170,6 +182,9 @@ export default function UserManagementPage() {
     }
     if (userToDelete.role === 'admin') {
       batch.delete(doc(firestore, 'roles_admin', userToDelete.id));
+    }
+    if (userToDelete.role === 'superadmin') {
+      batch.delete(doc(firestore, 'roles_superadmin', userToDelete.id));
     }
 
     try {
@@ -226,7 +241,7 @@ export default function UserManagementPage() {
   };
 
 
-  if (isUserLoading || isRoleLoading || role !== 'admin') {
+  if (isUserLoading || isRoleLoading || !(role === 'admin' || role === 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -276,7 +291,7 @@ export default function UserManagementPage() {
                 </div>
                 <div>
                   <Label htmlFor="role">Role</Label>
-                  <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin')} defaultValue={form.getValues('role')}>
+                  <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin' | 'superadmin')} defaultValue={form.getValues('role')}>
                     <SelectTrigger id="role">
                       <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
@@ -284,6 +299,7 @@ export default function UserManagementPage() {
                       <SelectItem value="agent">Agent</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
+                      {role === 'superadmin' && <SelectItem value="superadmin">Super Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
@@ -356,7 +372,7 @@ export default function UserManagementPage() {
                 </div>
             </CardHeader>
             <CardContent>
-              {agentsLoading || adminsLoading || managersLoading ? (
+              {agentsLoading || adminsLoading || managersLoading || superAdminsLoading ? (
                 <p>Loading users...</p>
               ) : (
                 <>
@@ -385,7 +401,7 @@ export default function UserManagementPage() {
                               <TableCell className="font-medium">{dUser.name}</TableCell>
                               <TableCell>{dUser.email}</TableCell>
                               <TableCell>
-                                  <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'manager' ? 'secondary' : 'outline')}>
+                                  <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'superadmin' ? 'destructive' : (dUser.role === 'manager' ? 'secondary' : 'outline'))}>
                                       {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1)}
                                   </Badge>
                               </TableCell>

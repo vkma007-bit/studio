@@ -33,14 +33,14 @@ export default function DuplicateVotersPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || role !== 'admin') return null;
+    if (!firestore || role !== 'superadmin') return null;
     return query(collection(firestore, 'voters'));
   }, [firestore, role]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   useEffect(() => {
-    if (!isRoleLoading && role !== 'admin') {
+    if (!isRoleLoading && role !== 'superadmin') {
       router.push('/my-voters');
     }
   }, [role, isRoleLoading, router]);
@@ -137,7 +137,7 @@ export default function DuplicateVotersPage() {
     return <div className="flex items-center justify-center h-screen">Loading Duplicate Records...</div>;
   }
   
-  if (role !== 'admin') {
+  if (role !== 'superadmin') {
      return <div className="flex items-center justify-center h-screen">Access Denied.</div>;
   }
 

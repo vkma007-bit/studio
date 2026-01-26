@@ -185,6 +185,20 @@
       },
       "description": "Manages manager roles. If a document exists for a user's UID here, they are considered a manager."
     },
+    "/roles_superadmin/{userId}": {
+      "schema": {
+        "title": "Super Admin Role",
+        "type": "object",
+        "description": "A document that grants a user super administrative privileges. The existence of a document with the user's UID as the ID in this collection is sufficient to grant super admin rights.",
+        "properties": {
+          "isSuperAdmin": {
+            "type": "boolean",
+            "description": "A flag, typically true, to confirm the user's super admin status."
+          }
+        }
+      },
+      "description": "Manages super admin roles. If a document exists for a user's UID here, they are considered a super admin."
+    },
     "/settings/{settingId}": {
       "schema": {
         "title": "Application Settings",

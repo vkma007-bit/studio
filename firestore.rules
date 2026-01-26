@@ -1,7 +1,8 @@
 /**
  * Core Philosophy:
- * This ruleset implements a role-based access control (RBAC) model with three primary roles: Admin, Manager, and Agent.
- * Admins have full read and write access to all data.
+ * This ruleset implements a role-based access control (RBAC) model with four primary roles: Super Admin, Admin, Manager, and Agent.
+ * Super Admins have full access and exclusive rights to bulk operations (deleting duplicates, bulk uploads).
+ * Admins have broad read/write access but cannot perform bulk operations.
  * Managers have broad read and write access.
  * Agents can read voters and update most fields, but cannot change assignments or core voter details.
  * Unauthenticated users are denied all access.
@@ -9,6 +10,7 @@
  * Data Structure:
  * - /voters/{voterId}: Contains all voter documents.
  * - /agents/{agentId}: Profile information for agents/managers.
+ * - /roles_superadmin/{userId}: Grants super admin privileges.
  * - /roles_admin/{userId}: Grants admin privileges.
  * - /roles_manager/{userId}: Grants manager privileges.
  */
@@ -19,6 +21,10 @@ service cloud.firestore {
     // Helper functions for concise and readable rules.
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return exists(/databases/$(database)/documents/roles_superadmin/$(request.auth.uid));
     }
 
     function isAdmin() {
@@ -41,11 +47,11 @@ service cloud.firestore {
     match /voters/{voterId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isSignedIn(); // Create is handled by AddVoterDialog which is only visible to Admin/Manager
+      allow create: if isSignedIn(); // Create is handled by AddVoterDialog which is only visible to Admin/Manager/SuperAdmin
 
       allow update: if
-        // Admins can do anything.
-        isAdmin() ||
+        // Super Admins/Admins can do anything.
+        isSuperAdmin() || isAdmin() ||
         // Managers have broad update permissions, controlled by the UI.
         (isManager()) ||
         // Agents can update some fields, but are explicitly blocked from changing others.
@@ -66,56 +72,62 @@ service cloud.firestore {
           (isUnchanged('identifiedByAgentId') || request.resource.data.identifiedByAgentId == request.auth.uid || request.resource.data.identifiedByAgentId == null)
         );
 
-      allow delete: if isAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     /**
      * @description
      * Rules for the `agents` collection.
      * All signed-in users can read.
-     * Admins can C/U/D.
+     * Admins/SuperAdmins can C/U/D.
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isAdmin();
-      // Only Admins can update agent profiles.
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow create: if isSuperAdmin() || isAdmin();
+      // Only Admins/SuperAdmins can update agent profiles.
+      allow update: if isSuperAdmin() || isAdmin();
+      allow delete: if isSuperAdmin() || isAdmin();
     }
 
     /**
      * @description
-     * Rules for the `roles_admin` collection. Only admins can manage other admins.
+     * Rules for the `roles_superadmin` collection. Only super admins can manage other super admins.
+     */
+     match /roles_superadmin/{userId} {
+      allow get: if isSuperAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    /**
+     * @description
+     * Rules for the `roles_admin` collection. Only super admins or admins can manage admins.
      */
     match /roles_admin/{userId} {
-      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
-      allow list: if isAdmin();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow get: if isSuperAdmin() || isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin() || isAdmin();
+      allow create, update, delete: if isSuperAdmin() || isAdmin();
     }
 
     /**
      * @description
-     * Rules for the `roles_manager` collection. Only admins can manage managers.
+     * Rules for the `roles_manager` collection. Only super admins or admins can manage managers.
      */
     match /roles_manager/{userId} {
-      allow get: if isAdmin() || isManager() || (isSignedIn() && request.auth.uid == userId);
-      allow list: if isAdmin();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow get: if isSuperAdmin() || isAdmin() || isManager() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isSuperAdmin() || isAdmin();
+      allow create, update, delete: if isSuperAdmin() || isAdmin();
     }
 
      /**
      * @description
      * Rules for the `settings` collection.
-     * All signed-in users can read settings. Only admins can modify them.
+     * All signed-in users can read settings. Only admins/superadmins can modify them.
      */
     match /settings/{settingId} {
       allow get, list: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isSuperAdmin() || isAdmin();
     }
   }
 }

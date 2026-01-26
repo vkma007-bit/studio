@@ -28,6 +28,7 @@ export function Header() {
   };
 
   const showDirectoryForAgent = role === 'agent' && !isLoadingSettings && settings.isVoterDirectoryEnabledForAgents;
+  const showAdminNav = role === 'admin' || role === 'superadmin';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -38,7 +39,7 @@ export function Header() {
             <span className="font-bold font-headline sm:inline-block">KLN campaign</span>
           </Link>
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
-            {role === 'admin' && (
+            {showAdminNav && (
               <>
                 <Link href="/" className="transition-colors hover:text-foreground/80 text-foreground">
                   Admin Dashboard
@@ -52,18 +53,22 @@ export function Header() {
                 <Link href="/admin/voter-stats" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Voter Stats
                 </Link>
-                <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Duplicate Voters
-                </Link>
                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
                 </Link>
                 <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Assign
                 </Link>
-                <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Bulk Upload
-                </Link>
+                {role === 'superadmin' && (
+                  <>
+                    <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                      Duplicate Voters
+                    </Link>
+                    <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                      Bulk Upload
+                    </Link>
+                  </>
+                )}
               </>
             )}
              {role === 'manager' && (
@@ -146,7 +151,7 @@ export function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-               {role === 'admin' && (
+               {showAdminNav && (
                 <>
                   <DropdownMenuItem asChild>
                     <Link href="/"><LayoutDashboard className="mr-2 h-4 w-4" />Admin Dashboard</Link>
@@ -161,17 +166,21 @@ export function Header() {
                     <Link href="/admin/voter-stats"><PieChart className="mr-2 h-4 w-4" />Voter Stats</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
                     <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
-                  </DropdownMenuItem>
+                  {role === 'superadmin' && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
                   <DropdownMenuSeparator />
                 </>
                )}

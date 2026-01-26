@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 export function useAuthRole() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const [role, setRole] = useState<'admin' | 'manager' | 'agent' | null>(null);
+  const [role, setRole] = useState<'superadmin' | 'admin' | 'manager' | 'agent' | null>(null);
   const [isRoleLoading, setIsRoleLoading] = useState(true);
 
   useEffect(() => {
@@ -21,6 +21,15 @@ export function useAuthRole() {
 
     const checkRole = async () => {
       setIsRoleLoading(true);
+
+      const superAdminRoleDoc = doc(firestore, 'roles_superadmin', user.uid);
+      const superAdminSnap = await getDoc(superAdminRoleDoc);
+      if (superAdminSnap.exists()) {
+        setRole('superadmin');
+        setIsRoleLoading(false);
+        return;
+      }
+
       const adminRoleDoc = doc(firestore, 'roles_admin', user.uid);
       const adminSnap = await getDoc(adminRoleDoc);
       if (adminSnap.exists()) {
