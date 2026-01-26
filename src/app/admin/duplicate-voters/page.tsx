@@ -12,7 +12,7 @@ import { FileDiff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function DuplicateVotersPage() {
-  const { role, isRoleLoading } = useAuthRole();
+  const { role, agentProfile, isRoleLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
 
@@ -26,10 +26,13 @@ export default function DuplicateVotersPage() {
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   useEffect(() => {
-    if (!isRoleLoading && (!role || !allowedRoles.includes(role))) {
+    if (isRoleLoading) return;
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (!role || !allowedRoles.includes(role)) {
       router.push('/my-voters');
     }
-  }, [role, isRoleLoading, router]);
+  }, [role, agentProfile, isRoleLoading, router]);
 
   const crossPartDuplicates = useMemo(() => {
     if (!voters) return [];
@@ -55,14 +58,10 @@ export default function DuplicateVotersPage() {
     return duplicates;
   }, [voters]);
   
-  if (isRoleLoading || votersLoading) {
-    return <div className="flex items-center justify-center h-screen">Loading Duplicate Records...</div>;
+  if (isRoleLoading || votersLoading || agentProfile?.requiresPasswordChange || !role || !allowedRoles.includes(role)) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
   
-  if (!role || !allowedRoles.includes(role)) {
-     return <div className="flex items-center justify-center h-screen">Access Denied.</div>;
-  }
-
   return (
     <div className="container mx-auto p-4 md:p-8">
       <Card className="border-blue-400">

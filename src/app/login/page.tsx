@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { Agent } from '@/lib/types';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -29,12 +30,10 @@ export default function LoginPage() {
       const user = userCredential.user;
 
       if (user) {
-        // For ALL users, first check for an active profile in the 'agents' collection.
         const agentRef = doc(firestore, 'agents', user.uid);
         const agentSnap = await getDoc(agentRef);
 
         if (!agentSnap.exists()) {
-          // This user exists in Firebase Auth, but has not been onboarded in the app.
           await signOut(auth);
           toast({
             variant: 'destructive',
@@ -45,10 +44,9 @@ export default function LoginPage() {
           return;
         }
 
-        const agentData = agentSnap.data();
+        const agentData = agentSnap.data() as Agent;
 
         if (agentData.deactivated) {
-          // This user's account has been manually deactivated by an admin.
           await signOut(auth);
           toast({
             variant: 'destructive',
@@ -58,14 +56,39 @@ export default function LoginPage() {
           setIsLoading(false);
           return;
         }
+
+        // Device Lock Logic
+        const localDeviceId = localStorage.getItem('deviceId');
+        if (agentData.deviceLockActive && agentData.deviceId) {
+          if (agentData.deviceId !== localDeviceId) {
+            await signOut(auth);
+            toast({
+              variant: 'destructive',
+              title: 'Device Lock Active',
+              description: 'This account is locked to another device. Please contact your manager or an admin to unlock it.',
+            });
+            setIsLoading(false);
+            return;
+          }
+        } else {
+          // First login on a device or account was unlocked.
+          const newDeviceId = crypto.randomUUID();
+          localStorage.setItem('deviceId', newDeviceId);
+          await updateDoc(agentRef, {
+            deviceId: newDeviceId,
+            deviceLockActive: true,
+          });
+        }
         
-        // If all checks pass, login is successful. Role-based redirects will be handled by the destination pages.
-        toast({ title: 'Success', description: 'Logged in successfully!' });
-        router.push('/');
+        // Redirect Logic
+        if (agentData.requiresPasswordChange) {
+          router.push('/setup-account');
+        } else {
+          toast({ title: 'Success', description: 'Logged in successfully!' });
+          router.push('/');
+        }
       }
     } catch (error: any) {
-      // This catches errors from signInWithEmailAndPassword (e.g., wrong password)
-      // or from getDoc (e.g., network issue, permissions).
       toast({
         variant: 'destructive',
         title: 'Login Error',

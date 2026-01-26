@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { collection, doc, writeBatch, query, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, query, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -17,11 +17,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import { PlusCircle, Trash, Users, Pencil } from 'lucide-react';
+import { PlusCircle, Trash, Users, KeyRound } from 'lucide-react';
 import { Agent } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { EditUserDialog } from '@/components/edit-user-dialog';
 import { useAppSettings } from '@/hooks/use-app-settings';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
@@ -38,7 +39,7 @@ type DisplayUser = Agent & {
 };
 
 export default function UserManagementPage() {
-  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
@@ -71,10 +72,12 @@ export default function UserManagementPage() {
   useEffect(() => {
     const isAdminOrSuperAdmin = role === 'admin' || role === 'superadmin';
     if (isUserLoading || isRoleLoading) return;
-    if (!user || !isAdminOrSuperAdmin) {
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (!user || !isAdminOrSuperAdmin) {
       router.push('/login');
     }
-  }, [isUserLoading, isRoleLoading, user, role, router]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
 
   const displayUsers = useMemo(() => {
     if (!agents || !admins || !managers || !superAdmins) return [];
@@ -116,7 +119,6 @@ export default function UserManagementPage() {
 
     const batch = writeBatch(firestore);
 
-    // 1. Create agent profile (for everyone)
     const agentRef = doc(firestore, 'agents', data.uid);
     batch.set(agentRef, {
       id: data.uid,
@@ -124,17 +126,14 @@ export default function UserManagementPage() {
       email: data.email,
       deactivated: false,
       managerId: data.managerId || null,
+      requiresPasswordChange: true,
     }, { merge: true });
 
-    // 2. Clean up old role documents to handle role changes
     const managerRoleCleanupRef = doc(firestore, 'roles_manager', data.uid);
     const adminRoleCleanupRef = doc(firestore, 'roles_admin', data.uid);
-    const superAdminRoleCleanupRef = doc(firestore, 'roles_superadmin', data.uid);
     batch.delete(managerRoleCleanupRef);
     batch.delete(adminRoleCleanupRef);
-    // Note: We don't delete superadmin role from client, that's a manual operation.
 
-    // 3. Create new role document if needed
     if (data.role === 'manager') {
       const managerRoleRef = doc(firestore, 'roles_manager', data.uid);
       batch.set(managerRoleRef, { isManager: true });
@@ -143,7 +142,6 @@ export default function UserManagementPage() {
       const adminRoleRef = doc(firestore, 'roles_admin', data.uid);
       batch.set(adminRoleRef, { isAdmin: true });
     }
-    // Note: Superadmin role cannot be assigned here.
 
     try {
       await batch.commit();
@@ -167,7 +165,6 @@ export default function UserManagementPage() {
   const handleDeleteUser = async (userToDelete: DisplayUser) => {
     if (!firestore) return;
 
-    // Prevent deleting a superadmin from the UI
     if (userToDelete.role === 'superadmin') {
       toast({
         variant: 'destructive',
@@ -179,10 +176,8 @@ export default function UserManagementPage() {
 
     const batch = writeBatch(firestore);
 
-    // Delete from agents collection
     batch.delete(doc(firestore, 'agents', userToDelete.id));
 
-    // Delete from roles collections
     if (userToDelete.role === 'manager') {
       batch.delete(doc(firestore, 'roles_manager', userToDelete.id));
     }
@@ -201,6 +196,27 @@ export default function UserManagementPage() {
             variant: 'destructive',
             title: 'Deletion Failed',
             description: error.message || 'Could not delete user records.',
+        });
+    }
+  };
+  
+  const handleUnlockDevice = async (userToUnlock: DisplayUser) => {
+    if (!firestore) return;
+    const agentRef = doc(firestore, 'agents', userToUnlock.id);
+    try {
+        await updateDoc(agentRef, {
+            deviceId: null,
+            deviceLockActive: false,
+        });
+        toast({
+            title: 'Device Unlocked',
+            description: `${userToUnlock.name} can now log in from a new device.`,
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Unlock Failed',
+            description: error.message || 'Could not unlock device.',
         });
     }
   };
@@ -238,7 +254,7 @@ export default function UserManagementPage() {
     if (!firestore) return;
     const settingsRef = doc(firestore, 'settings', 'features');
     try {
-      await setDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled }, { merge: true });
+      await updateDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled });
       toast({
         title: 'Setting Updated',
         description: `Agent access to voter directory has been ${enabled ? 'enabled' : 'disabled'}.`,
@@ -253,7 +269,7 @@ export default function UserManagementPage() {
   };
 
 
-  if (isUserLoading || isRoleLoading || !(role === 'admin' || role === 'superadmin')) {
+  if (isUserLoading || isRoleLoading || agentProfile?.requiresPasswordChange || !(role === 'admin' || role === 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -408,7 +424,16 @@ export default function UserManagementPage() {
                           <TableBody>
                           {filteredUsers.map((dUser) => (
                               <TableRow key={dUser.id}>
-                              <TableCell className="font-medium">{dUser.name}</TableCell>
+                              <TableCell className="font-medium flex items-center gap-3">
+                                <Avatar>
+                                    {dUser.photoUrl ? (
+                                        <AvatarImage src={dUser.photoUrl} alt={dUser.name} />
+                                    ) : (
+                                        <AvatarFallback>{dUser.name.charAt(0)}</AvatarFallback>
+                                    )}
+                                </Avatar>
+                                {dUser.name}
+                              </TableCell>
                               <TableCell>{dUser.email}</TableCell>
                               <TableCell>
                                   <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'superadmin' ? 'destructive' : (dUser.role === 'manager' ? 'secondary' : 'outline'))}>
@@ -420,9 +445,30 @@ export default function UserManagementPage() {
                                       {dUser.deactivated ? 'Deactivated' : 'Active'}
                                   </Badge>
                               </TableCell>
-                              <TableCell className='text-right flex items-center justify-end gap-2'>
+                              <TableCell className='text-right flex items-center justify-end gap-1'>
                                   {dUser.id !== user?.uid && dUser.role !== 'superadmin' && (
                                     <EditUserDialog userToEdit={dUser} managersList={managersList} />
+                                  )}
+                                  {dUser.role === 'agent' && dUser.deviceLockActive && (
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="text-amber-600 hover:text-amber-700" title="Unlock Device">
+                                              <KeyRound className="h-4 w-4" />
+                                          </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                              <AlertDialogTitle>Unlock Device for {dUser.name}?</AlertDialogTitle>
+                                              <AlertDialogDescription>
+                                                  This will allow the user to log in from a new device, which will become their new locked device. Are you sure?
+                                              </AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => handleUnlockDevice(dUser)}>Yes, Unlock</AlertDialogAction>
+                                          </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
                                   )}
                                   <div className="flex items-center space-x-2">
                                       <Switch

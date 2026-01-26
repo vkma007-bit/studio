@@ -9,23 +9,22 @@ import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 export default function HomePage() {
-  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || role !== 'admin') return null;
+    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'agents'));
   }, [firestore, user, role]);
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   const managersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || role !== 'admin') return null;
+    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'roles_manager'));
   }, [firestore, user, role]);
   const { data: managersData, isLoading: managersLoading } = useCollection(managersQuery);
@@ -35,10 +34,12 @@ export default function HomePage() {
     if (isUserLoading || isRoleLoading) return;
     if (!user) {
       router.push('/login');
-    } else if (role && role !== 'admin') {
+    } else if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (role && role !== 'admin' && role !== 'superadmin') {
       router.push('/my-voters');
     }
-  }, [isUserLoading, isRoleLoading, user, role, router]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
   
   const groupedAgents = useMemo(() => {
     if (!agents || !managersData) return [];
@@ -48,19 +49,15 @@ export default function HomePage() {
 
     const groups: Map<string, {name: string, agents: Agent[]}> = new Map();
     
-    // Initialize groups for each manager
     managerIds.forEach(managerId => {
         const manager = agentMap.get(managerId);
         if (manager) {
             groups.set(managerId, { name: `${manager.name} (Manager)`, agents: [] });
         }
     });
-    // Group for unmanaged agents
     groups.set('unmanaged', { name: 'Unmanaged Agents', agents: [] });
 
-    // Assign agents to groups
     agents.forEach(agent => {
-        // if agent is a manager, they dont appear as a sub-agent
         if (managerIds.has(agent.id)) return;
 
         if (agent.managerId && managerIds.has(agent.managerId)) {
@@ -78,11 +75,11 @@ export default function HomePage() {
         };
     }).sort((a,b) => a.name.localeCompare(b.name));
 
-    return result.filter(g => g.agents.length > 0);
+    return result.filter(g => g.agents.length > 0 || g.name.includes('(Manager)'));
 
 }, [agents, managersData]);
 
-  if (isUserLoading || isRoleLoading || !user || role !== 'admin') {
+  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -115,23 +112,27 @@ export default function HomePage() {
               {groupedAgents.map(group => (
                 <div key={group.id}>
                     <h3 className="text-lg font-semibold mb-2 px-2">{group.name}</h3>
-                    <Accordion type="single" collapsible className="w-full border rounded-md">
-                        {group.agents.map(agent => (
-                        <AccordionItem value={agent.id} key={agent.id}>
-                            <AccordionTrigger>
-                            <div className="flex justify-between items-center w-full pr-4">
-                                <span className="font-medium">{agent.name}</span>
-                                <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                    <Link href={`/agents/${agent.id}`}>View Voters</Link>
-                                </Button>
-                            </div>
-                            </AccordionTrigger>
-                            <AccordionContent>
-                               <p className="text-muted-foreground text-sm px-4 py-2">Full voter stats for this agent can be seen on their dedicated page.</p>
-                            </AccordionContent>
-                        </AccordionItem>
-                        ))}
-                    </Accordion>
+                     {group.agents.length > 0 ? (
+                        <Accordion type="single" collapsible className="w-full border rounded-md">
+                            {group.agents.map(agent => (
+                            <AccordionItem value={agent.id} key={agent.id}>
+                                <AccordionTrigger>
+                                <div className="flex justify-between items-center w-full pr-4">
+                                    <span className="font-medium">{agent.name}</span>
+                                    <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                                        <Link href={`/agents/${agent.id}`}>View Voters</Link>
+                                    </Button>
+                                </div>
+                                </AccordionTrigger>
+                                <AccordionContent>
+                                  <p className="text-muted-foreground text-sm px-4 py-2">Full voter stats for this agent can be seen on their dedicated page.</p>
+                                </AccordionContent>
+                            </AccordionItem>
+                            ))}
+                        </Accordion>
+                     ) : (
+                        <p className="text-sm text-muted-foreground px-4 py-2">No agents assigned to this manager.</p>
+                     )}
                 </div>
               ))}
             </div>

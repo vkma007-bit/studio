@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type FilterType = VoterStatus | 'All' | 'Contacted';
 
 export default function MyVotersPage() {
-  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
   const [filterStatus, setFilterStatus] = useState<FilterType>('All');
@@ -28,8 +28,10 @@ export default function MyVotersPage() {
     if (isUserLoading || isRoleLoading) return;
     if (!user) {
       router.push('/login');
+    } else if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
     }
-  }, [isUserLoading, isRoleLoading, user, role, router]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
 
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -95,7 +97,7 @@ export default function MyVotersPage() {
   }, [voters, filterStatus, searchTerm, searchField]);
 
 
-  if (isUserLoading || isRoleLoading || !user) {
+  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -139,7 +141,7 @@ export default function MyVotersPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-            {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
+            {agents && role && <AddVoterDialog agents={agents} currentUserRole={role} />}
         </div>
       </div>
       

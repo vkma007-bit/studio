@@ -34,7 +34,7 @@ const REQUIRED_FIELDS: (keyof Voter)[] = ['partNo', 'serialNo', 'epicId', 'name'
 const SKIP_COLUMN_VALUE = '--skip--';
 
 export default function BulkUploadPage() {
-  const { role, isRoleLoading } = useAuthRole();
+  const { role, agentProfile, isRoleLoading } = useAuthRole();
   const router = useRouter();
 
   const [step, setStep] = useState(1);
@@ -56,10 +56,13 @@ export default function BulkUploadPage() {
   const { toast } = useToast();
   
   useEffect(() => {
-    if (!isRoleLoading && role !== 'superadmin') {
+    if (isRoleLoading) return;
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (role !== 'superadmin') {
       router.push('/my-voters');
     }
-  }, [role, isRoleLoading, router]);
+  }, [role, agentProfile, isRoleLoading, router]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -262,7 +265,7 @@ export default function BulkUploadPage() {
     setIsProcessing(false);
   };
   
-  if (isRoleLoading || role !== 'superadmin') {
+  if (isRoleLoading || agentProfile?.requiresPasswordChange || role !== 'superadmin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
 

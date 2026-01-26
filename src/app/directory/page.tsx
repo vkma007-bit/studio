@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 const ITEMS_PER_PAGE = 12;
 
 export default function DirectoryPage() {
-  const { user, role, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
   const { settings, isLoadingSettings } = useAppSettings();
   const firestore = useFirestore();
   const router = useRouter();
@@ -41,13 +41,18 @@ export default function DirectoryPage() {
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   useEffect(() => {
-    if (isUserLoading || isLoadingSettings) return;
+    if (isUserLoading || isLoadingSettings || isRoleLoading) return;
 
     if (!user) {
       router.push('/login');
       return;
     }
     
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+      return;
+    }
+
     if (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents) {
       toast({
         variant: 'destructive',
@@ -56,7 +61,7 @@ export default function DirectoryPage() {
       });
       router.push('/my-voters');
     }
-}, [isUserLoading, isLoadingSettings, user, role, settings, router, toast]);
+}, [isUserLoading, isLoadingSettings, isRoleLoading, user, role, agentProfile, settings, router, toast]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -84,7 +89,7 @@ export default function DirectoryPage() {
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
 
-  if (isUserLoading || isLoadingSettings || !user || (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents)) {
+  if (isUserLoading || isLoadingSettings || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -120,7 +125,7 @@ export default function DirectoryPage() {
                 setCurrentPage(1);
               }}
             />
-            {(role === 'admin' || role === 'manager') && agents && (
+            {(role === 'admin' || role === 'manager' || role === 'superadmin') && agents && (
               <AddVoterDialog agents={agents} currentUserRole={role} />
             )}
         </div>

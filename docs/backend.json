@@ -130,6 +130,22 @@
         "deactivated": {
           "type": "boolean",
           "description": "Indicates if the user account is deactivated by an admin."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "A unique identifier for the device the user first logged in with."
+        },
+        "deviceLockActive": {
+          "type": "boolean",
+          "description": "If true, the user is locked to the device specified by deviceId."
+        },
+        "requiresPasswordChange": {
+          "type": "boolean",
+          "description": "If true, the user must change their password on next login."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Data URL of the agent's profile photo."
         }
       },
       "required": [

@@ -10,12 +10,12 @@ import { useRouter } from 'next/navigation';
 import { PieChart as PieChartIcon, Users as UsersIcon } from 'lucide-react';
 
 export default function VoterStatsPage() {
-  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || role !== 'admin') return null;
+    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'voters'));
   }, [firestore, user, role]);
 
@@ -23,10 +23,12 @@ export default function VoterStatsPage() {
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
-    if (!user || role !== 'admin') {
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (!user || (role !== 'admin' && role !== 'superadmin')) {
       router.push('/login');
     }
-  }, [isUserLoading, isRoleLoading, user, role, router]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
 
   const partNoStats = useMemo(() => {
     if (!voters) return [];
@@ -67,8 +69,8 @@ export default function VoterStatsPage() {
     'hsl(var(--chart-3))',
   ];
 
-  if (isUserLoading || isRoleLoading || votersLoading || role !== 'admin') {
-    return <div className="flex items-center justify-center h-screen">Loading stats...</div>;
+  if (isUserLoading || isRoleLoading || votersLoading || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
   
   const CustomTooltip = ({ active, payload }: any) => {

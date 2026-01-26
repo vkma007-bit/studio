@@ -2,15 +2,19 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
+import { Agent, Voter, VoterStatus } from '@/lib/types';
+import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
-import { Users, FileDiff } from 'lucide-react';
+import { Users, FileDiff, KeyRound } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice", "Identified",
@@ -18,20 +22,22 @@ const STATUS_ORDER: VoterStatus[] = [
 ];
 
 export default function ManagerDashboardPage() {
-  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
     if (!user) {
       router.push('/login');
+    } else if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
     } else if (role && role !== 'manager') {
       router.push('/my-voters');
     }
-  }, [isUserLoading, isRoleLoading, user, role, router]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
   
-  // 1. Get agents managed by the current user
   const myAgentsQuery = useMemoFirebase(() => {
     if (!firestore || !user || role !== 'manager') return null;
     return query(collection(firestore, 'agents'), where('managerId', '==', user.uid));
@@ -40,14 +46,12 @@ export default function ManagerDashboardPage() {
 
   const myAgentIds = useMemo(() => myAgents?.map(a => a.id) || [], [myAgents]);
 
-  // 2. Get all voters assigned to those agents (for top report)
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || myAgentIds.length === 0) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', 'in', myAgentIds));
   }, [firestore, myAgentIds]);
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
-  // 3. Get all agents to map IDs to names for the new report
   const allAgentsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'agents'));
@@ -59,12 +63,32 @@ export default function ManagerDashboardPage() {
     return new Map(allAgents.map(a => [a.id, a.name]));
   }, [allAgents]);
 
-  // 4. Get all voters identified by my agents (for new report)
   const identifiedVotersQuery = useMemoFirebase(() => {
     if (!firestore || myAgentIds.length === 0) return null;
     return query(collection(firestore, 'voters'), where('identifiedByAgentId', 'in', myAgentIds));
   }, [firestore, myAgentIds]);
   const { data: identifiedVoters, isLoading: identifiedVotersLoading } = useCollection<Voter>(identifiedVotersQuery);
+
+  const handleUnlockDevice = async (agentToUnlock: Agent) => {
+    if (!firestore) return;
+    const agentRef = doc(firestore, 'agents', agentToUnlock.id);
+    try {
+        await updateDoc(agentRef, {
+            deviceId: null,
+            deviceLockActive: false,
+        });
+        toast({
+            title: 'Device Unlocked',
+            description: `${agentToUnlock.name} can now log in from a new device.`,
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Unlock Failed',
+            description: error.message || 'Could not unlock device.',
+        });
+    }
+  };
 
   const agentStats = useMemo(() => {
     if (!myAgents || !voters) return [];
@@ -84,8 +108,7 @@ export default function ManagerDashboardPage() {
     };
 
     return myAgents.map(agent => ({
-        id: agent.id,
-        name: agent.name,
+        ...agent,
         totalVoters: voters.filter(v => v.assignedAgentId === agent.id).length,
         statusCounts: getStats(voters.filter(v => v.assignedAgentId === agent.id)),
     }));
@@ -96,8 +119,8 @@ export default function ManagerDashboardPage() {
     return identifiedVoters.filter(voter => voter.assignedAgentId !== voter.identifiedByAgentId);
   }, [identifiedVoters]);
 
-  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || identifiedVotersLoading || allAgentsLoading || role !== 'manager') {
-    return <div className="flex items-center justify-center h-screen">Loading Manager Dashboard...</div>;
+  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || identifiedVotersLoading || allAgentsLoading || agentProfile?.requiresPasswordChange || role !== 'manager') {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
   return (
@@ -135,11 +158,41 @@ export default function ManagerDashboardPage() {
                 <AccordionItem value={stat.id} key={stat.id}>
                   <AccordionTrigger>
                     <div className="flex justify-between items-center w-full pr-4">
-                      <span className="font-medium">{stat.name}</span>
-                      <div className='flex items-center gap-4'>
+                      <span className="font-medium flex items-center gap-3">
+                        <Avatar className="h-8 w-8">
+                          {stat.photoUrl ? (
+                              <AvatarImage src={stat.photoUrl} alt={stat.name} />
+                          ) : (
+                              <AvatarFallback>{stat.name.charAt(0)}</AvatarFallback>
+                          )}
+                        </Avatar>
+                        {stat.name}
+                      </span>
+                      <div className='flex items-center gap-2'>
                         <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                          <Link href={`/agents/${stat.id}`}>View Agent's Voters</Link>
+                          <Link href={`/agents/${stat.id}`}>View Voters</Link>
                         </Button>
+                        {stat.deviceLockActive && (
+                          <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()} className="text-amber-600 hover:text-amber-700" title="Unlock Device">
+                                      <KeyRound className="mr-2 h-4 w-4" /> Unlock Device
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Unlock Device for {stat.name}?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          This will allow the user to log in from a new device, which will become their new locked device. Are you sure?
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel onClick={(e) => e.stopPropagation()}>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={(e) => { e.stopPropagation(); handleUnlockDevice(stat); }}>Yes, Unlock</AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
+                        )}
                         <Badge variant={'secondary'}>
                           {stat.totalVoters} Voters
                         </Badge>

@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 const ITEMS_PER_PAGE = 20;
 
 export default function BulkAssignPage() {
-  const { role, isRoleLoading } = useAuthRole();
+  const { role, agentProfile, isRoleLoading } = useAuthRole();
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -37,10 +37,13 @@ export default function BulkAssignPage() {
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
   
   useEffect(() => {
-    if (!isRoleLoading && role !== 'admin') {
+    if (isRoleLoading) return;
+    if (agentProfile?.requiresPasswordChange) {
+      router.push('/setup-account');
+    } else if (role !== 'admin' && role !== 'superadmin') {
       router.push('/my-voters');
     }
-  }, [role, isRoleLoading, router]);
+  }, [role, agentProfile, isRoleLoading, router]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -123,7 +126,7 @@ export default function BulkAssignPage() {
   const isPagePartiallySelected = paginatedVoters.some(v => selectedVoterIds.has(v.id)) && !isPageAllSelected;
   const selectAllState = isPageAllSelected ? true : (isPagePartiallySelected ? 'indeterminate' : false);
 
-  if (isRoleLoading || role !== 'admin') {
+  if (isRoleLoading || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
 

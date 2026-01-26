@@ -38,4 +38,8 @@ export type Agent = {
   phone?: string;
   managerId?: string;
   deactivated?: boolean;
+  deviceId?: string;
+  deviceLockActive?: boolean;
+  requiresPasswordChange?: boolean;
+  photoUrl?: string;
 };
