@@ -6,7 +6,7 @@ import { Voter, Agent, VoterStatus } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
-import { Users } from 'lucide-react';
+import { Users, FileDiff } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
@@ -21,8 +21,6 @@ export default function ManagerDashboardPage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
-
-  const [filterAgentId, setFilterAgentId] = useState<string>('all');
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -42,12 +40,31 @@ export default function ManagerDashboardPage() {
 
   const myAgentIds = useMemo(() => myAgents?.map(a => a.id) || [], [myAgents]);
 
-  // 2. Get all voters assigned to those agents
+  // 2. Get all voters assigned to those agents (for top report)
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || myAgentIds.length === 0) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', 'in', myAgentIds));
   }, [firestore, myAgentIds]);
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
+
+  // 3. Get all agents to map IDs to names for the new report
+  const allAgentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'agents'));
+  }, [firestore]);
+  const { data: allAgents, isLoading: allAgentsLoading } = useCollection<Agent>(allAgentsQuery);
+
+  const agentsMap = useMemo(() => {
+    if (!allAgents) return new Map<string, string>();
+    return new Map(allAgents.map(a => [a.id, a.name]));
+  }, [allAgents]);
+
+  // 4. Get all voters identified by my agents (for new report)
+  const identifiedVotersQuery = useMemoFirebase(() => {
+    if (!firestore || myAgentIds.length === 0) return null;
+    return query(collection(firestore, 'voters'), where('identifiedByAgentId', 'in', myAgentIds));
+  }, [firestore, myAgentIds]);
+  const { data: identifiedVoters, isLoading: identifiedVotersLoading } = useCollection<Voter>(identifiedVotersQuery);
 
   const agentStats = useMemo(() => {
     if (!myAgents || !voters) return [];
@@ -74,12 +91,17 @@ export default function ManagerDashboardPage() {
     }));
   }, [myAgents, voters]);
 
-  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || role !== 'manager') {
+  const crossIdentifiedVoters = useMemo(() => {
+    if (!identifiedVoters) return [];
+    return identifiedVoters.filter(voter => voter.assignedAgentId !== voter.identifiedByAgentId);
+  }, [identifiedVoters]);
+
+  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || identifiedVotersLoading || allAgentsLoading || role !== 'manager') {
     return <div className="flex items-center justify-center h-screen">Loading Manager Dashboard...</div>;
   }
 
   return (
-    <div className="container mx-auto p-4 md:p-8">
+    <div className="container mx-auto p-4 md:p-8 space-y-8">
        <div className="flex justify-between items-center mb-8 gap-4 flex-wrap">
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
           Manager Dashboard
@@ -141,6 +163,57 @@ export default function ManagerDashboardPage() {
                 </AccordionItem>
               ))}
             </Accordion>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-blue-400">
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10">
+              <FileDiff className="h-6 w-6 text-blue-500" />
+            </div>
+            <div>
+              <CardTitle>Cross-Identification Report</CardTitle>
+              <CardDescription>
+                Voters identified by your agents who are assigned to someone else (or unassigned).
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {crossIdentifiedVoters.length > 0 ? (
+            <Accordion type="multiple" className="w-full space-y-2">
+              {crossIdentifiedVoters.map((voter) => (
+                <AccordionItem value={voter.id} key={voter.id} className="border rounded-lg px-4 bg-card-foreground/5">
+                  <AccordionTrigger>
+                    <div className="flex justify-between items-center w-full pr-4">
+                      <div className='text-left'>
+                        <p className="font-medium">{voter.name}</p>
+                        <p className="text-sm font-mono text-muted-foreground">Voter ID: {voter.epicId}</p>
+                      </div>
+                      <Badge variant="secondary">Assigned to: {agentsMap.get(voter.assignedAgentId || '') || 'Unassigned'}</Badge>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="flex justify-between items-center p-2 rounded-md border text-sm">
+                        <div>
+                          <p><span className="font-semibold">Part No:</span> {voter.partNo}</p>
+                          <p><span className="font-semibold">Serial No:</span> {voter.serialNo}</p>
+                        </div>
+                        <div className='text-right'>
+                            <p className="font-semibold text-blue-600">Identified by: {agentsMap.get(voter.identifiedByAgentId || '')}</p>
+                        </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-lg font-medium">No Cross-Identifications Found</p>
+              <p className="text-muted-foreground">Your team has not identified any voters assigned to other agents.</p>
+            </div>
           )}
         </CardContent>
       </Card>
