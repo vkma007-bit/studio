@@ -21,6 +21,7 @@ import { collection, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import Image from 'next/image';
 
 const formSchema = z.object({
   partNo: z.string().min(1, 'Part No. is required'),
@@ -34,6 +35,7 @@ const formSchema = z.object({
   phone: z.string().optional(),
   pollingStationName: z.string().optional(),
   pollingStationAddress: z.string().optional(),
+  photoUrl: z.string().optional(),
   assignedAgentId: z.string().optional(),
 });
 
@@ -54,8 +56,20 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
     resolver: zodResolver(formSchema),
     defaultValues: {
       gender: 'Male',
+      photoUrl: '',
     },
   });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        form.setValue('photoUrl', reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit = async (data: VoterFormValues) => {
     setIsLoading(true);
@@ -181,6 +195,16 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
               <Label htmlFor="pollingStationAddress">Polling Station Address</Label>
               <Input id="pollingStationAddress" {...form.register('pollingStationAddress')} />
           </div>
+
+          <div>
+            <Label htmlFor="photo">Photo</Label>
+            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
+          </div>
+          {form.watch('photoUrl') && (
+            <div className="flex justify-center">
+              <Image src={form.watch('photoUrl')!} alt="Voter photo preview" width={100} height={100} className="rounded-md h-24 w-24 object-cover" />
+            </div>
+          )}
 
           {(currentUserRole === 'admin' || currentUserRole === 'manager') && (
             <div>
