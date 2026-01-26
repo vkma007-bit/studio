@@ -35,6 +35,18 @@ export default function LoginPage() {
       const user = userCredential.user;
 
       if (user) {
+        // Check if the user is an admin
+        const adminRoleDoc = doc(firestore, 'roles_admin', user.uid);
+        const adminSnap = await getDoc(adminRoleDoc);
+
+        if (adminSnap.exists()) {
+            // User is an admin, bypass device binding
+            toast({ title: 'Success', description: 'Admin logged in successfully!' });
+            router.push('/');
+            return;
+        }
+        
+        // Proceed with device binding logic for non-admin users
         const agentRef = doc(firestore, 'agents', user.uid);
         const agentSnap = await getDoc(agentRef);
 
