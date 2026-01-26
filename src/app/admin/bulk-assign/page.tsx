@@ -24,6 +24,7 @@ export default function BulkAssignPage() {
   const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedVoterIds, setSelectedVoterIds] = useState<Set<string>>(new Set());
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
@@ -43,13 +44,15 @@ export default function BulkAssignPage() {
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
-    return voters.filter((voter) =>
-      (voter.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-       voter.partNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-       voter.serialNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-       (voter.epicId || '').toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-  }, [voters, searchTerm]);
+    if (!searchTerm.trim()) return voters;
+    return voters.filter((voter) => {
+        const value = voter[searchField];
+        if (value) {
+            return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
+        }
+        return false;
+    });
+  }, [voters, searchTerm, searchField]);
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -140,15 +143,29 @@ export default function BulkAssignPage() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-col md:flex-row gap-4 mb-6">
-            <Input
-              placeholder="Search by name, part, serial, or EPIC..."
-              className="flex-grow"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
+            <div className='flex flex-grow gap-2'>
+              <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter)}>
+                  <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Search By" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="name">Name</SelectItem>
+                      <SelectItem value="partNo">Part No.</SelectItem>
+                      <SelectItem value="serialNo">Serial No.</SelectItem>
+                      <SelectItem value="epicId">Voter ID</SelectItem>
+                      <SelectItem value="phone">Phone</SelectItem>
+                  </SelectContent>
+              </Select>
+              <Input
+                placeholder={`Search by ${searchField}...`}
+                className="flex-grow"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
             <div className='flex gap-2 w-full md:w-auto'>
               <Select onValueChange={setSelectedAgentId} value={selectedAgentId} disabled={agentsLoading}>
                 <SelectTrigger className="w-full md:w-[250px]">

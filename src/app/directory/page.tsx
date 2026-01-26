@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
-import { PlusCircle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -19,6 +19,7 @@ export default function DirectoryPage() {
   const router = useRouter();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
   const [currentPage, setCurrentPage] = useState(1);
   
   const votersQuery = useMemoFirebase(() => {
@@ -44,12 +45,17 @@ export default function DirectoryPage() {
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
-    return voters.filter((voter) =>
-      Object.values(voter).some((value) =>
-        String(value).toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    );
-  }, [voters, searchTerm]);
+    if (!searchTerm.trim()) {
+        return voters;
+    }
+    return voters.filter((voter) => {
+        const valueToSearch = voter[searchField];
+        if (valueToSearch) {
+            return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
+        }
+        return false;
+    });
+  }, [voters, searchTerm, searchField]);
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -74,18 +80,31 @@ export default function DirectoryPage() {
           Voter Directory ({filteredVoters.length})
         </h1>
         <div className='flex gap-2 items-center'>
-        <Input
-          placeholder="Search voters..."
-          className="max-w-xs"
-          value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setCurrentPage(1);
-          }}
-        />
-        {(role === 'admin' || role === 'manager') && agents && (
-          <AddVoterDialog agents={agents} currentUserRole={role} />
-        )}
+            <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter)}>
+                <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Search by" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name">Name</SelectItem>
+                    <SelectItem value="partNo">Part No.</SelectItem>
+                    <SelectItem value="serialNo">Serial No.</SelectItem>
+                    <SelectItem value="epicId">Voter ID</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="address">Address</SelectItem>
+                </SelectContent>
+            </Select>
+            <Input
+              placeholder={`Search by ${searchField}...`}
+              className="max-w-xs"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+            {(role === 'admin' || role === 'manager') && agents && (
+              <AddVoterDialog agents={agents} currentUserRole={role} />
+            )}
         </div>
       </div>
 

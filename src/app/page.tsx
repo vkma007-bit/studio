@@ -14,6 +14,7 @@ import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -28,6 +29,7 @@ export default function HomePage() {
   const router = useRouter();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
   const [currentPage, setCurrentPage] = useState(1);
   const [filterAgentId, setFilterAgentId] = useState<string>('all');
   
@@ -131,15 +133,17 @@ export default function HomePage() {
         }
     }
 
-    if (searchTerm) {
-        result = result.filter((voter) =>
-        Object.values(voter).some((value) =>
-            String(value).toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        );
+    if (searchTerm.trim()) {
+        result = result.filter((voter) => {
+            const value = voter[searchField];
+            if (value) {
+                return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
+            }
+            return false;
+        });
     }
     return result;
-  }, [voters, searchTerm, filterAgentId]);
+  }, [voters, searchTerm, searchField, filterAgentId]);
   
   const filterAgentName = useMemo(() => {
     if (filterAgentId === 'all') return null;
@@ -301,15 +305,30 @@ export default function HomePage() {
             {' '}
             ({filteredVoters.length})
         </h2>
-        <Input
-          placeholder="Search voters..."
-          className="max-w-sm"
-          value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setCurrentPage(1);
-          }}
-        />
+        <div className="flex gap-2 items-center">
+            <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter)}>
+                <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Search by" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name">Name</SelectItem>
+                    <SelectItem value="partNo">Part No.</SelectItem>
+                    <SelectItem value="serialNo">Serial No.</SelectItem>
+                    <SelectItem value="epicId">Voter ID</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem>
+                    <SelectItem value="address">Address</SelectItem>
+                </SelectContent>
+            </Select>
+            <Input
+              placeholder={`Search by ${searchField}...`}
+              className="max-w-sm"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+        </div>
       </div>
 
       {votersLoading || agentsLoading ? (
