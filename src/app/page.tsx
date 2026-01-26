@@ -2,33 +2,21 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { Voter, Agent, VoterStatus } from '@/lib/types';
+import { Agent } from '@/lib/types';
 import { collection, query } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
-import { Users, Shuffle } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
-const STATUS_ORDER: VoterStatus[] = [
-    "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice", "Identified",
-    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
-];
-
 export default function HomePage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
-  
-  const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || role !== 'admin') return null;
-    return query(collection(firestore, 'voters'));
-  }, [firestore, user, role]);
-
-  const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
     if (!firestore || !user || role !== 'admin') return null;
@@ -52,22 +40,8 @@ export default function HomePage() {
     }
   }, [isUserLoading, isRoleLoading, user, role, router]);
   
-  const groupedAgentStats = useMemo(() => {
-    if (!agents || !voters || !managersData) return [];
-
-    const getStats = (voterList: Voter[]) => {
-      const initialCounts = STATUS_ORDER.reduce((acc, status) => {
-          acc[status] = 0;
-          return acc;
-      }, {} as Record<VoterStatus, number>);
-
-      return voterList.reduce((acc, voter) => {
-          if (voter.status) { // Ensure status exists
-            acc[voter.status] = (acc[voter.status] || 0) + 1;
-          }
-          return acc;
-      }, initialCounts);
-    };
+  const groupedAgents = useMemo(() => {
+    if (!agents || !managersData) return [];
     
     const managerIds = new Set(managersData.map(m => m.id));
     const agentMap = new Map(agents.map(a => [a.id, a]));
@@ -96,61 +70,17 @@ export default function HomePage() {
         }
     });
 
-    // Convert map to array and calculate stats
     const result = Array.from(groups.entries()).map(([groupId, groupData]) => {
         return {
             id: groupId,
             name: groupData.name,
-            agents: groupData.agents.map(agent => ({
-                id: agent.id,
-                name: agent.name,
-                totalVoters: voters.filter(v => v.assignedAgentId === agent.id).length,
-                statusCounts: getStats(voters.filter(v => v.assignedAgentId === agent.id)),
-            })).sort((a, b) => a.name.localeCompare(b.name)) // Sort agents alphabetically
+            agents: groupData.agents.sort((a, b) => a.name.localeCompare(b.name))
         };
-    }).sort((a,b) => a.name.localeCompare(b.name)); // Sort managers alphabetically
+    }).sort((a,b) => a.name.localeCompare(b.name));
 
-    // Handle unassigned voters separately
-    const unassignedVoters = voters.filter(v => !v.assignedAgentId);
-    if (unassignedVoters.length > 0) {
-        const unassignedStat = {
-            id: 'unassigned-group',
-            name: 'Unassigned Voters',
-            agents: [{
-                id: 'unassigned',
-                name: 'Unassigned Voters',
-                totalVoters: unassignedVoters.length,
-                statusCounts: getStats(unassignedVoters),
-            }]
-        };
-        result.push(unassignedStat);
-    }
-    
-    return result.filter(g => g.agents.length > 0); // Only show groups that have agents
+    return result.filter(g => g.agents.length > 0);
 
-}, [agents, voters, managersData]);
-
-  const agentMap = useMemo(() => {
-    if (!agents) return new Map<string, string>();
-    return new Map(agents.map(agent => [agent.id, agent.name]));
-  }, [agents]);
-
-  const crossIdentifiedVoters = useMemo(() => {
-    if (!voters) return [];
-    return voters.filter(voter => {
-      // Must be identified by someone to be in this report
-      if (!voter.identifiedByAgentId) {
-        return false;
-      }
-      // If the voter is unassigned, but was identified, include them.
-      if (!voter.assignedAgentId) {
-        return true;
-      }
-      // If the voter is assigned, include them only if the identifier is different.
-      return voter.assignedAgentId !== voter.identifiedByAgentId;
-    });
-  }, [voters]);
-
+}, [agents, managersData]);
 
   if (isUserLoading || isRoleLoading || !user || role !== 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
@@ -165,53 +95,6 @@ export default function HomePage() {
         {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
       </div>
       
-      {crossIdentifiedVoters.length > 0 && (
-        <Card className="mb-8 border-blue-400">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
-                      <Shuffle className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                      <CardTitle>Cross-Identification Report</CardTitle>
-                      <CardDescription>
-                      Voters identified by an agent different from their assigned agent.
-                      </CardDescription>
-                  </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-                <Accordion type="multiple" className="w-full space-y-2">
-                    {crossIdentifiedVoters.map((voter) => (
-                        <AccordionItem value={voter.id} key={voter.id} className="border rounded-lg px-4 bg-card-foreground/5">
-                            <AccordionTrigger>
-                                <div className="flex justify-between items-center w-full pr-4">
-                                    <div className='text-left'>
-                                        <p className="font-medium">{voter.name}</p>
-                                        <p className="text-sm font-mono text-muted-foreground">{voter.epicId}</p>
-                                    </div>
-                                    <Badge variant="outline">Review Needed</Badge>
-                                </div>
-                            </AccordionTrigger>
-                            <AccordionContent>
-                               <div className="space-y-2 pt-2 text-sm">
-                                 <div className="flex justify-between items-center p-2 rounded-md border bg-background">
-                                     <p className="text-muted-foreground">Assigned To:</p>
-                                     <p className="font-semibold">{voter.assignedAgentId ? (agentMap.get(voter.assignedAgentId) || 'Unknown Agent') : 'Unassigned'}</p>
-                                 </div>
-                                 <div className="flex justify-between items-center p-2 rounded-md border bg-background">
-                                     <p className="text-muted-foreground">Identified By:</p>
-                                     <p className="font-semibold">{voter.identifiedByAgentId ? (agentMap.get(voter.identifiedByAgentId) || 'Unknown Agent') : 'N/A'}</p>
-                                 </div>
-                               </div>
-                            </AccordionContent>
-                        </AccordionItem>
-                    ))}
-                </Accordion>
-            </CardContent>
-        </Card>
-      )}
-
       <Card className="mb-8">
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -219,50 +102,32 @@ export default function HomePage() {
                 <Users className="h-6 w-6 text-primary" />
             </div>
             <div>
-                <CardTitle>Agent Assignments & Status</CardTitle>
+                <CardTitle>Agent Assignments</CardTitle>
                 <CardDescription>
-                    Click 'View Voters' to see an agent's specific list of assigned voters.
+                    Review your team structure. Click 'View Voters' to see an agent's specific list of assigned voters.
                 </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {agentsLoading || votersLoading || managersLoading ? <p>Loading agent stats...</p> : (
+          {agentsLoading || managersLoading ? <p>Loading agent stats...</p> : (
             <div className="space-y-4">
-              {groupedAgentStats.map(group => (
+              {groupedAgents.map(group => (
                 <div key={group.id}>
                     <h3 className="text-lg font-semibold mb-2 px-2">{group.name}</h3>
                     <Accordion type="single" collapsible className="w-full border rounded-md">
-                        {group.agents.map(stat => (
-                        <AccordionItem value={stat.id} key={stat.id}>
+                        {group.agents.map(agent => (
+                        <AccordionItem value={agent.id} key={agent.id}>
                             <AccordionTrigger>
                             <div className="flex justify-between items-center w-full pr-4">
-                                <span className="font-medium">{stat.name}</span>
-                                <div className='flex items-center gap-4'>
-                                {stat.id !== 'unassigned' && (
-                                    <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                        <Link href={`/agents/${stat.id}`}>View Voters</Link>
-                                    </Button>
-                                )}
-                                <Badge variant={'secondary'}>
-                                    {stat.totalVoters} Voters
-                                </Badge>
-                                </div>
+                                <span className="font-medium">{agent.name}</span>
+                                <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                                    <Link href={`/agents/${agent.id}`}>View Voters</Link>
+                                </Button>
                             </div>
                             </AccordionTrigger>
                             <AccordionContent>
-                            {stat.totalVoters > 0 ? (
-                                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 text-sm p-2">
-                                {STATUS_ORDER.map(status => (
-                                    <div key={status} className="flex justify-between items-center bg-muted/50 p-2 rounded-md">
-                                    <span className="text-muted-foreground">{status}</span>
-                                    <span className="font-bold">{stat.statusCounts[status] || 0}</span>
-                                    </div>
-                                ))}
-                                </div>
-                            ) : (
-                                <p className="text-muted-foreground text-sm px-4 py-2">No voters to show.</p>
-                            )}
+                               <p className="text-muted-foreground text-sm px-4 py-2">Full voter stats for this agent can be seen on their dedicated page.</p>
                             </AccordionContent>
                         </AccordionItem>
                         ))}
