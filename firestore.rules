@@ -79,14 +79,24 @@ service cloud.firestore {
      * @description
      * Rules for the `agents` collection.
      * All signed-in users can read.
-     * Admins/SuperAdmins can C/U/D.
+     * Admins/SuperAdmins can create new agent documents.
+     * An agent can update limited fields on their own profile (for device lock & setup).
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isSuperAdmin() || isAdmin();
-      // Only Admins/SuperAdmins can update agent profiles.
-      allow update: if isSuperAdmin() || isAdmin();
+      
+      // Admins/SuperAdmins can update any field.
+      // An agent can update their own profile, but only specific fields related to setup and device lock.
+      allow update: if isSuperAdmin() || isAdmin() ||
+                     (request.auth.uid == agentId &&
+                      isUnchanged('managerId') &&
+                      isUnchanged('deactivated') &&
+                      isUnchanged('email') &&
+                      isUnchanged('name')
+                     );
+
       // Superadmins cannot be deleted from the UI.
       allow delete: if (isSuperAdmin() || isAdmin()) && !exists(/databases/$(database)/documents/roles_superadmin/$(agentId));
     }
