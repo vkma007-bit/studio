@@ -1,6 +1,11 @@
 # Settings to manage and configure a Firebase App Hosting backend.
 # https://firebase.google.com/docs/app-hosting/configure
 
+# Specifies the region where your App Hosting backend will be deployed.
+# Deploying closer to your users can reduce latency.
+# For a list of available regions, see: https://firebase.google.com/docs/app-hosting/locations
+location: asia-south1
+
 # To connect a custom domain to your Firebase App Hosting backend, you need to
 # do so from the Firebase Console.
 # 1. Go to your project in the Firebase Console.
