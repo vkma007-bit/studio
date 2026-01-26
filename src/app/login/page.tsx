@@ -6,8 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -16,18 +17,67 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+
+    const deviceIdKey = 'votelink-deviceId';
+    let localDeviceId = localStorage.getItem(deviceIdKey);
+    if (!localDeviceId) {
+        localDeviceId = crypto.randomUUID();
+        localStorage.setItem(deviceIdKey, localDeviceId);
+    }
+
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      toast({ title: 'Success', description: 'Logged in successfully!' });
-      router.push('/');
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      if (user) {
+        const agentRef = doc(firestore, 'agents', user.uid);
+        const agentSnap = await getDoc(agentRef);
+
+        if (!agentSnap.exists()) {
+          await signOut(auth);
+          toast({
+            variant: 'destructive',
+            title: 'Login Error',
+            description: 'User profile not found. Please contact an administrator.',
+          });
+          setIsLoading(false);
+          return;
+        }
+
+        const agentData = agentSnap.data();
+        const firestoreDeviceId = agentData.deviceId;
+
+        if (firestoreDeviceId) {
+          // Account is already bound. Check if this is the correct device.
+          if (firestoreDeviceId === localDeviceId) {
+            // Correct device. Login succeeds.
+            toast({ title: 'Success', description: 'Logged in successfully!' });
+            router.push('/');
+          } else {
+            // Wrong device.
+            await signOut(auth);
+            toast({
+              variant: 'destructive',
+              title: 'Login Failed',
+              description: 'This account is bound to another device.',
+            });
+          }
+        } else {
+          // Account is not bound. Bind it to this device.
+          await updateDoc(agentRef, { deviceId: localDeviceId });
+          toast({ title: 'Success', description: 'Device successfully bound to your account.' });
+          router.push('/');
+        }
+      }
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: 'Login Error',
         description: error.message,
       });
     } finally {
@@ -41,7 +91,7 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
           <CardDescription>
-            Enter your email below to login to your account.
+            Enter your email below to login to your account. Your device will be registered upon first login.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -68,7 +118,7 @@ export default function LoginPage() {
               />
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Signing In...' : 'Sign In'}
+              {isLoading ? 'Verifying...' : 'Sign In'}
             </Button>
           </form>
         </CardContent>

@@ -112,6 +112,10 @@
         "managerId": {
           "type": "string",
           "description": "The ID of the manager this agent reports to. Null if not applicable."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "A unique identifier for the device the user is bound to."
         }
       },
       "required": [

@@ -33,4 +33,5 @@ export type Agent = {
   email: string;
   phone?: string;
   managerId?: string;
+  deviceId?: string;
 };
