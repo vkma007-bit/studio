@@ -107,5 +107,15 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
+
+     /**
+     * @description
+     * Rules for the `settings` collection.
+     * All signed-in users can read settings. Only admins can modify them.
+     */
+    match /settings/{settingId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
+    }
   }
 }

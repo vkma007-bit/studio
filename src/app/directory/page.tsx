@@ -10,13 +10,17 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAppSettings } from '@/hooks/use-app-settings';
+import { useToast } from '@/hooks/use-toast';
 
 const ITEMS_PER_PAGE = 12;
 
 export default function DirectoryPage() {
   const { user, role, isUserLoading } = useAuthRole();
+  const { settings, isLoadingSettings } = useAppSettings();
   const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter>('name');
@@ -37,11 +41,22 @@ export default function DirectoryPage() {
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   useEffect(() => {
-    if (isUserLoading) return;
+    if (isUserLoading || isLoadingSettings) return;
+
     if (!user) {
       router.push('/login');
+      return;
     }
-  }, [isUserLoading, user, router]);
+    
+    if (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents) {
+      toast({
+        variant: 'destructive',
+        title: 'Access Denied',
+        description: 'The voter directory is not available for your role.',
+      });
+      router.push('/my-voters');
+    }
+}, [isUserLoading, isLoadingSettings, user, role, settings, router, toast]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -69,7 +84,7 @@ export default function DirectoryPage() {
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || isLoadingSettings || !user || (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 

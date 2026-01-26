@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { collection, doc, writeBatch, query, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, query, deleteDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -21,6 +21,7 @@ import { PlusCircle, Trash, Users, Pencil } from 'lucide-react';
 import { Agent } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { EditUserDialog } from '@/components/edit-user-dialog';
+import { useAppSettings } from '@/hooks/use-app-settings';
 
 const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
@@ -41,6 +42,7 @@ export default function UserManagementPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
+  const { settings, isLoadingSettings } = useAppSettings();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -204,6 +206,24 @@ export default function UserManagementPage() {
       });
     }
   };
+  
+  const handleDirectoryToggle = async (enabled: boolean) => {
+    if (!firestore) return;
+    const settingsRef = doc(firestore, 'settings', 'features');
+    try {
+      await setDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled }, { merge: true });
+      toast({
+        title: 'Setting Updated',
+        description: `Agent access to voter directory has been ${enabled ? 'enabled' : 'disabled'}.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: error.message || 'Could not update setting.',
+      });
+    }
+  };
 
 
   if (isUserLoading || isRoleLoading || role !== 'admin') {
@@ -290,6 +310,32 @@ export default function UserManagementPage() {
                   {isSubmitting ? 'Onboarding...' : 'Onboard User'}
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+                <CardTitle>Application Settings</CardTitle>
+                <CardDescription>
+                    Manage global settings for the application.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isLoadingSettings ? <p>Loading settings...</p> : (
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                            <Label className="text-base">Voter Directory for Agents</Label>
+                            <p className="text-sm text-muted-foreground">
+                                Allow agents to view the main voter directory page.
+                            </p>
+                        </div>
+                        <Switch
+                            checked={settings.isVoterDirectoryEnabledForAgents}
+                            onCheckedChange={handleDirectoryToggle}
+                            aria-label="Toggle Voter Directory for Agents"
+                        />
+                    </div>
+                )}
             </CardContent>
           </Card>
         </div>

@@ -184,6 +184,20 @@
         }
       },
       "description": "Manages manager roles. If a document exists for a user's UID here, they are considered a manager."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "title": "Application Settings",
+        "type": "object",
+        "description": "Stores global application feature flags.",
+        "properties": {
+          "isVoterDirectoryEnabledForAgents": {
+            "type": "boolean",
+            "description": "Controls agent access to the main voter directory."
+          }
+        }
+      },
+      "description": "A collection for storing global application settings. A single document with ID 'features' is used."
     }
   }
 }

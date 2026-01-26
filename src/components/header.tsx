@@ -14,9 +14,11 @@ import { useAuthRole } from '@/hooks/use-auth-role';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { useAppSettings } from '@/hooks/use-app-settings';
 
 export function Header() {
   const { user, isUserLoading, role } = useAuthRole();
+  const { settings, isLoadingSettings } = useAppSettings();
   const auth = useAuth();
   const router = useRouter();
   
@@ -24,6 +26,8 @@ export function Header() {
     await signOut(auth);
     router.push('/login');
   };
+
+  const showDirectoryForAgent = role === 'agent' && !isLoadingSettings && settings.isVoterDirectoryEnabledForAgents;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -80,9 +84,11 @@ export function Header() {
                 <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground">
                   My Dashboard
                 </Link>
-                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Voter Directory
-                </Link>
+                {showDirectoryForAgent && (
+                  <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                    Voter Directory
+                  </Link>
+                )}
               </>
             )}
           </nav>
@@ -188,9 +194,11 @@ export function Header() {
                   <DropdownMenuItem asChild>
                     <Link href="/my-voters"><LayoutDashboard className="mr-2 h-4 w-4" />My Dashboard</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
-                  </DropdownMenuItem>
+                  {showDirectoryForAgent && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
+                    </DropdownMenuItem>
+                  )}
                    <DropdownMenuSeparator />
                 </>
                )}
