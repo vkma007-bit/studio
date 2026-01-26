@@ -18,6 +18,8 @@ import { useAuthRole } from '@/hooks/use-auth-role';
 import { useRouter } from 'next/navigation';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 
 type CSVRow = { [key: string]: string };
 
@@ -39,6 +41,7 @@ export default function BulkUploadPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<{ [key: string]: string }>({});
   const [protectedFields, setProtectedFields] = useState<Set<string>>(new Set(['phone']));
+  const [isFreshImport, setIsFreshImport] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [importSummary, setImportSummary] = useState<{ added: number; updated: number; skipped: number; errors: number } | null>(null);
@@ -155,11 +158,8 @@ export default function BulkUploadPage() {
                 }
 
                 const votersRef = collection(firestore, 'voters');
-                const q = query(votersRef, where('partNo', '==', mappedData.partNo), where('serialNo', '==', mappedData.serialNo));
-                const querySnapshot = await getDocs(q);
 
-                if (querySnapshot.empty) {
-                    // Add new voter
+                if (isFreshImport) {
                     const newVoterRef = doc(votersRef);
                     batch.set(newVoterRef, {
                         ...mappedData,
@@ -168,27 +168,40 @@ export default function BulkUploadPage() {
                     });
                     summary.added++;
                 } else {
-                    // Update existing voter
-                    const existingVoterDoc = querySnapshot.docs[0];
-                    const existingVoterData = existingVoterDoc.data() as Voter;
-                    const existingVoterRef = existingVoterDoc.ref;
-                    
-                    const updateData: Partial<Voter> = {};
-                    for (const key in mappedData) {
-                        const fieldKey = key as keyof Voter;
-                        const existingValue = existingVoterData[fieldKey];
+                    const q = query(votersRef, where('partNo', '==', mappedData.partNo), where('serialNo', '==', mappedData.serialNo));
+                    const querySnapshot = await getDocs(q);
 
-                        // If field is protected and a non-empty value exists, skip it.
-                        if (protectedFields.has(fieldKey) && (existingValue !== null && existingValue !== undefined && existingValue !== '')) {
-                            continue;
+                    if (querySnapshot.empty) {
+                        // Add new voter
+                        const newVoterRef = doc(votersRef);
+                        batch.set(newVoterRef, {
+                            ...mappedData,
+                            id: newVoterRef.id,
+                            status: 'New',
+                        });
+                        summary.added++;
+                    } else {
+                        // Update existing voter
+                        const existingVoterDoc = querySnapshot.docs[0];
+                        const existingVoterData = existingVoterDoc.data() as Voter;
+                        const existingVoterRef = existingVoterDoc.ref;
+                        
+                        const updateData: Partial<Voter> = {};
+                        for (const key in mappedData) {
+                            const fieldKey = key as keyof Voter;
+                            const existingValue = existingVoterData[fieldKey];
+
+                            if (protectedFields.has(fieldKey) && (existingValue !== null && existingValue !== undefined && existingValue !== '')) {
+                                continue;
+                            }
+                            (updateData as any)[fieldKey] = (mappedData as any)[fieldKey];
                         }
-                        (updateData as any)[fieldKey] = (mappedData as any)[fieldKey];
-                    }
 
-                    if (Object.keys(updateData).length > 0) {
-                        batch.set(existingVoterRef, updateData, { merge: true });
+                        if (Object.keys(updateData).length > 0) {
+                            batch.set(existingVoterRef, updateData, { merge: true });
+                        }
+                        summary.updated++;
                     }
-                    summary.updated++;
                 }
             } catch (e) {
                 console.error("Error processing row:", row, e);
@@ -294,10 +307,28 @@ export default function BulkUploadPage() {
                                 </TableBody>
                             </Table>
                         </div>
+                        
+                        <div className="mt-6 p-4 border-l-4 border-accent bg-accent/10 rounded-r-lg">
+                            <h3 className="text-lg font-semibold mb-2 text-accent-foreground/80">Import Mode</h3>
+                            <div className="flex items-center gap-3">
+                                <Switch
+                                    id="fresh-import-switch"
+                                    checked={isFreshImport}
+                                    onCheckedChange={setIsFreshImport}
+                                />
+                                <Label htmlFor="fresh-import-switch" className="font-semibold cursor-pointer">
+                                    Enable Fresh Import Mode (Faster)
+                                </Label>
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-2">
+                                Use this for your initial large upload. It skips checking for duplicates, making it much faster.
+                                <span className="font-semibold"> Only use this for the first import into an empty collection.</span>
+                            </p>
+                        </div>
 
-                        <div className="mt-6">
+                        <div className={cn("mt-6", isFreshImport && "opacity-50 pointer-events-none")}>
                             <h3 className="text-lg font-semibold mb-2">Protect Fields From Update</h3>
-                            <p className="text-sm text-muted-foreground mb-4">Select fields that should not be overwritten if they already contain data in the database. This only applies to updating existing records.</p>
+                            <p className="text-sm text-muted-foreground mb-4">Select fields that should not be overwritten if they already contain data in the database. <span className='font-bold'>Disabled during Fresh Import.</span></p>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-y-2 gap-x-4 p-4 border rounded-md">
                                 {VOTER_FIELDS.filter(f => f !== 'partNo' && f !== 'serialNo').map(field => (
                                     <div key={`protect-${field}`} className="flex items-center gap-2">
@@ -305,6 +336,7 @@ export default function BulkUploadPage() {
                                             id={`protect-${field}`}
                                             checked={protectedFields.has(field)}
                                             onCheckedChange={(checked) => handleProtectFieldChange(field, !!checked)}
+                                            disabled={isFreshImport}
                                         />
                                         <Label htmlFor={`protect-${field}`} className="text-sm font-normal cursor-pointer">{field}</Label>
                                     </div>
@@ -361,3 +393,5 @@ export default function BulkUploadPage() {
     </div>
   );
 }
+
+    
