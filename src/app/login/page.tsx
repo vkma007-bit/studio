@@ -29,28 +29,17 @@ export default function LoginPage() {
       const user = userCredential.user;
 
       if (user) {
-        // Check if the user is an admin
-        const adminRoleDoc = doc(firestore, 'roles_admin', user.uid);
-        const adminSnap = await getDoc(adminRoleDoc);
-
-        if (adminSnap.exists()) {
-            // User is an admin, no further checks needed
-            toast({ title: 'Success', description: 'Admin logged in successfully!' });
-            router.push('/');
-            setIsLoading(false);
-            return;
-        }
-        
-        // Proceed with checks for non-admin users
+        // For ALL users, first check for an active profile in the 'agents' collection.
         const agentRef = doc(firestore, 'agents', user.uid);
         const agentSnap = await getDoc(agentRef);
 
         if (!agentSnap.exists()) {
+          // This user exists in Firebase Auth, but has not been onboarded in the app.
           await signOut(auth);
           toast({
             variant: 'destructive',
             title: 'Login Error',
-            description: 'User profile not found. Please contact an administrator.',
+            description: 'User profile not found. Please contact an administrator to set up your account.',
           });
           setIsLoading(false);
           return;
@@ -59,6 +48,7 @@ export default function LoginPage() {
         const agentData = agentSnap.data();
 
         if (agentData.deactivated) {
+          // This user's account has been manually deactivated by an admin.
           await signOut(auth);
           toast({
             variant: 'destructive',
@@ -69,15 +59,17 @@ export default function LoginPage() {
           return;
         }
         
-        // If all checks pass, login is successful
+        // If all checks pass, login is successful. Role-based redirects will be handled by the destination pages.
         toast({ title: 'Success', description: 'Logged in successfully!' });
         router.push('/');
       }
     } catch (error: any) {
+      // This catches errors from signInWithEmailAndPassword (e.g., wrong password)
+      // or from getDoc (e.g., network issue, permissions).
       toast({
         variant: 'destructive',
         title: 'Login Error',
-        description: error.message,
+        description: error.message || "An unexpected error occurred during login.",
       });
     } finally {
       setIsLoading(false);
