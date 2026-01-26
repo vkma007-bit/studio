@@ -224,6 +224,10 @@
           "isVoterDirectoryEnabledForAgents": {
             "type": "boolean",
             "description": "Controls agent access to the main voter directory."
+          },
+          "isDeviceLockEnabled": {
+            "type": "boolean",
+            "description": "If true, agent accounts are locked to the first device they use to log in."
           }
         }
       },

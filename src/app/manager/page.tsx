@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useAppSettings } from '@/hooks/use-app-settings';
 
 
 const STATUS_ORDER: VoterStatus[] = [
@@ -26,6 +27,7 @@ export default function ManagerDashboardPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const { settings, isLoadingSettings } = useAppSettings();
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -119,7 +121,7 @@ export default function ManagerDashboardPage() {
     return identifiedVoters.filter(voter => voter.assignedAgentId !== voter.identifiedByAgentId);
   }, [identifiedVoters]);
 
-  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || identifiedVotersLoading || allAgentsLoading || agentProfile?.requiresPasswordChange || role !== 'manager') {
+  if (isUserLoading || isRoleLoading || agentsLoading || votersLoading || identifiedVotersLoading || allAgentsLoading || isLoadingSettings || agentProfile?.requiresPasswordChange || role !== 'manager') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -172,7 +174,7 @@ export default function ManagerDashboardPage() {
                         <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
                           <Link href={`/agents/${stat.id}`}>View Voters</Link>
                         </Button>
-                        {stat.deviceLockActive && (
+                        {stat.deviceLockActive && settings.isDeviceLockEnabled && (
                           <AlertDialog>
                               <AlertDialogTrigger asChild>
                                   <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()} className="text-amber-600 hover:text-amber-700" title="Unlock Device">

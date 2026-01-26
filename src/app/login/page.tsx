@@ -11,6 +11,7 @@ import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { Agent } from '@/lib/types';
+import { useAppSettings } from '@/hooks/use-app-settings';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -20,6 +21,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
+  const { settings, isLoadingSettings } = useAppSettings();
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,27 +60,28 @@ export default function LoginPage() {
         }
 
         // Device Lock Logic
-        const localDeviceId = localStorage.getItem('deviceId');
-        if (agentData.deviceLockActive && agentData.deviceId) {
-          if (agentData.deviceId !== localDeviceId) {
-            await signOut(auth);
-            toast({
-              variant: 'destructive',
-              title: 'Device Lock Active',
-              description: 'This account is locked to another device. Please contact your manager or an admin to unlock it.',
-            });
-            setIsLoading(false);
-            return;
-          }
-        } else {
-          // First login on a device or account was unlocked.
-          // A simple, browser-compatible way to generate a unique-ish ID.
-          const newDeviceId = Date.now().toString(36) + Math.random().toString(36).substring(2);
-          localStorage.setItem('deviceId', newDeviceId);
-          await updateDoc(agentRef, {
-            deviceId: newDeviceId,
-            deviceLockActive: true,
-          });
+        if (settings.isDeviceLockEnabled) {
+            const localDeviceId = localStorage.getItem('deviceId');
+            if (agentData.deviceLockActive && agentData.deviceId) {
+              if (agentData.deviceId !== localDeviceId) {
+                await signOut(auth);
+                toast({
+                  variant: 'destructive',
+                  title: 'Device Lock Active',
+                  description: 'This account is locked to another device. Please contact your manager or an admin to unlock it.',
+                });
+                setIsLoading(false);
+                return;
+              }
+            } else {
+              // First login on a device or account was unlocked.
+              const newDeviceId = Date.now().toString(36) + Math.random().toString(36).substring(2);
+              localStorage.setItem('deviceId', newDeviceId);
+              await updateDoc(agentRef, {
+                deviceId: newDeviceId,
+                deviceLockActive: true,
+              });
+            }
         }
         
         // Redirect Logic
@@ -132,7 +135,7 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" className="w-full" disabled={isLoading || isLoadingSettings}>
               {isLoading ? 'Verifying...' : 'Sign In'}
             </Button>
           </form>

@@ -268,8 +268,26 @@ export default function UserManagementPage() {
     }
   };
 
+  const handleDeviceLockToggle = async (enabled: boolean) => {
+    if (!firestore) return;
+    const settingsRef = doc(firestore, 'settings', 'features');
+    try {
+      await updateDoc(settingsRef, { isDeviceLockEnabled: enabled });
+      toast({
+        title: 'Setting Updated',
+        description: `Device lock feature has been ${enabled ? 'enabled' : 'disabled'}.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: error.message || 'Could not update setting.',
+      });
+    }
+  };
 
-  if (isUserLoading || isRoleLoading || agentProfile?.requiresPasswordChange || !(role === 'admin' || role === 'superadmin')) {
+
+  if (isUserLoading || isRoleLoading || isLoadingSettings || agentProfile?.requiresPasswordChange || !(role === 'admin' || role === 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -362,21 +380,38 @@ export default function UserManagementPage() {
                     Manage global settings for the application.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className='space-y-4'>
                 {isLoadingSettings ? <p>Loading settings...</p> : (
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                            <Label className="text-base">Voter Directory for Agents</Label>
-                            <p className="text-sm text-muted-foreground">
-                                Allow agents to view the main voter directory page.
-                            </p>
+                    <>
+                        <div className="flex items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="voter-dir-switch" className="text-base">Voter Directory for Agents</Label>
+                                <p className="text-sm text-muted-foreground">
+                                    Allow agents to view the main voter directory page.
+                                </p>
+                            </div>
+                            <Switch
+                                id="voter-dir-switch"
+                                checked={settings.isVoterDirectoryEnabledForAgents}
+                                onCheckedChange={handleDirectoryToggle}
+                                aria-label="Toggle Voter Directory for Agents"
+                            />
                         </div>
-                        <Switch
-                            checked={settings.isVoterDirectoryEnabledForAgents}
-                            onCheckedChange={handleDirectoryToggle}
-                            aria-label="Toggle Voter Directory for Agents"
-                        />
-                    </div>
+                        <div className="flex items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="device-lock-switch" className="text-base">Device Lock for Agents</Label>
+                                <p className="text-sm text-muted-foreground">
+                                    Force agents to use only the first device they log in with.
+                                </p>
+                            </div>
+                            <Switch
+                                id="device-lock-switch"
+                                checked={settings.isDeviceLockEnabled}
+                                onCheckedChange={handleDeviceLockToggle}
+                                aria-label="Toggle Device Lock for Agents"
+                            />
+                        </div>
+                    </>
                 )}
             </CardContent>
           </Card>
@@ -449,7 +484,7 @@ export default function UserManagementPage() {
                                   {dUser.id !== user?.uid && dUser.role !== 'superadmin' && (
                                     <EditUserDialog userToEdit={dUser} managersList={managersList} />
                                   )}
-                                  {dUser.role === 'agent' && dUser.deviceLockActive && (
+                                  {dUser.role === 'agent' && dUser.deviceLockActive && settings.isDeviceLockEnabled && (
                                     <AlertDialog>
                                       <AlertDialogTrigger asChild>
                                           <Button variant="ghost" size="icon" className="text-amber-600 hover:text-amber-700" title="Unlock Device">
