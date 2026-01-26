@@ -1,9 +1,9 @@
 export const firebaseConfig = {
   "projectId": "kln-campaign-india",
-  "appId": "1:368149842496:web:1e539b56f8f1754f9d0c6c",
-  "apiKey": "AIzaSyAz4s8K8x7O9Vw-qY-3v4y5z6a7b8c9d0e",
+  "appId": "1:223043132269:web:f8f3798074a81e36ae5864",
+  "apiKey": "AIzaSyCjIWCg5SKi9UPXqk9d0ozjUXds_JrmWvE",
   "authDomain": "kln-campaign-india.firebaseapp.com",
-  "measurementId": "G-MEASUREMENT_ID",
-  "messagingSenderId": "368149842496",
+  "measurementId": "",
+  "messagingSenderId": "223043132269",
   "storageBucket": "kln-campaign-india.appspot.com"
 };
