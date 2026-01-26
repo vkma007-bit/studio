@@ -165,7 +165,9 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
           {voter.phone && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-                <p className="text-muted-foreground">{voter.phone}</p>
+                <a href={`tel:+91${voter.phone.replace(/\D/g, '')}`} className="text-muted-foreground hover:text-primary hover:underline">
+                    {voter.phone}
+                </a>
             </div>
           )}
           {voter.address && (
