@@ -41,6 +41,8 @@ const formSchema = z.object({
 
 type VoterFormValues = z.infer<typeof formSchema>;
 
+const MAX_PHOTO_SIZE_BYTES = 750000; // Approx 750KB, allows for Base64 encoding overhead
+
 interface AddVoterDialogProps {
     agents: Agent[];
     currentUserRole: 'admin' | 'manager' | 'agent' | null;
@@ -65,7 +67,19 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        form.setValue('photoUrl', reader.result as string);
+        const result = reader.result as string;
+        if (result.length > MAX_PHOTO_SIZE_BYTES) {
+            toast({
+                variant: 'destructive',
+                title: 'Image Too Large',
+                description: 'Please use an image under 500KB. This image is too large to be saved in the database.',
+                duration: 5000,
+            });
+            form.setValue('photoUrl', ''); // Clear the value from the form
+            e.target.value = ''; // Clear the file input so user can re-select
+            return;
+        }
+        form.setValue('photoUrl', result);
       };
       reader.readAsDataURL(file);
     }
@@ -197,7 +211,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           </div>
 
           <div>
-            <Label htmlFor="photo">Photo</Label>
+            <Label htmlFor="photo">Photo (under 500KB)</Label>
             <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
           </div>
           {form.watch('photoUrl') && (

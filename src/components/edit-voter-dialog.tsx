@@ -37,6 +37,8 @@ const formSchema = z.object({
 
 type VoterEditFormValues = z.infer<typeof formSchema>;
 
+const MAX_PHOTO_SIZE_BYTES = 750000; // Approx 750KB, allows for Base64 encoding overhead
+
 interface VoterEditDialogProps {
   voter: Voter;
 }
@@ -56,10 +58,10 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      epicId: canSeeAndEditContactInfo ? voter.epicId || '' : '',
-      phone: canSeeAndEditContactInfo ? voter.phone || '' : '',
-      address: canSeeAndEditContactInfo ? voter.address || '' : '',
-      photoUrl: canSeePhoto ? voter.photoUrl || '' : '',
+      epicId: voter.epicId || '',
+      phone: voter.phone || '',
+      address: voter.address || '',
+      photoUrl: voter.photoUrl || '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
       notes: voter.notes || '',
@@ -71,7 +73,19 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        form.setValue('photoUrl', reader.result as string);
+        const result = reader.result as string;
+        if (result.length > MAX_PHOTO_SIZE_BYTES) {
+            toast({
+                variant: 'destructive',
+                title: 'Image Too Large',
+                description: 'Please use an image under 500KB. This image is too large to be saved in the database.',
+                duration: 5000,
+            });
+            form.setValue('photoUrl', voter.photoUrl || ''); // Revert to original photo
+            e.target.value = ''; // Clear the file input so user can re-select
+            return;
+        }
+        form.setValue('photoUrl', result);
       };
       reader.readAsDataURL(file);
     }
@@ -79,62 +93,48 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
 
   const onSubmit = (data: VoterEditFormValues) => {
     const voterRef = doc(firestore, 'voters', voter.id);
-    const updateData: Partial<Voter> = {};
+    const updateData: { [key: string]: any } = {};
+
+    // Create a list of fields to check for changes.
+    const fields: (keyof VoterEditFormValues)[] = [
+        'epicId', 'phone', 'address', 'photoUrl', 
+        'pollingStationName', 'pollingStationAddress', 'notes'
+    ];
     
-    // Only privileged users can update polling station info.
-    if (isPrivilegedUser) {
-      const pollingStationName = data.pollingStationName?.trim();
-      if (pollingStationName !== voter.pollingStationName) {
-        updateData.pollingStationName = pollingStationName;
-      }
-      
-      const pollingStationAddress = data.pollingStationAddress?.trim();
-      if (pollingStationAddress !== voter.pollingStationAddress) {
-        updateData.pollingStationAddress = pollingStationAddress;
-      }
+    let hasChanges = false;
+    for (const field of fields) {
+        const formValue = data[field]?.trim();
+        const voterValue = voter[field as keyof Voter] || '';
+        
+        let canUpdate = false;
+
+        // Permissions logic
+        switch (field) {
+            case 'pollingStationName':
+            case 'pollingStationAddress':
+            case 'epicId':
+                canUpdate = isPrivilegedUser;
+                break;
+            case 'phone':
+            case 'address':
+            case 'photoUrl':
+                // Anyone can add if empty, only privileged/assigned can edit
+                canUpdate = !voterValue || canSeeAndEditContactInfo;
+                break;
+            case 'notes':
+                canUpdate = true; // Everyone can update notes
+                break;
+        }
+
+        if (canUpdate && formValue !== voterValue) {
+            updateData[field] = formValue;
+            hasChanges = true;
+        }
     }
 
-    const notes = data.notes?.trim();
-    if (notes !== voter.notes) {
-      updateData.notes = notes;
-    }
-    
-    // Handle sensitive fields based on permissions
-    if (canSeeAndEditContactInfo) {
-      const epicId = data.epicId?.trim();
-      if (isPrivilegedUser && epicId !== voter.epicId) {
-        updateData.epicId = epicId;
-      }
 
-      const phone = data.phone?.trim();
-      if (phone !== voter.phone) {
-        updateData.phone = phone;
-      }
-
-      const address = data.address?.trim();
-      if (address !== voter.address) {
-        updateData.address = address;
-      }
-      
-      const photoUrl = data.photoUrl;
-      if (photoUrl !== voter.photoUrl) {
-        updateData.photoUrl = photoUrl;
-      }
-    } else {
-      // If user cannot see contact info, they can only ADD it if it's currently empty
-      if (!voter.epicId && data.epicId) updateData.epicId = data.epicId.trim();
-      if (!voter.phone && data.phone) updateData.phone = data.phone.trim();
-      if (!voter.address && data.address) updateData.address = data.address.trim();
-      if (!voter.photoUrl && data.photoUrl) updateData.photoUrl = data.photoUrl;
-    }
-
-    // Clean up undefined values before sending to Firestore, as it causes errors
-    const cleanedUpdateData = Object.fromEntries(
-      Object.entries(updateData).filter(([_, v]) => v !== undefined)
-    );
-
-    if (Object.keys(cleanedUpdateData).length > 0) {
-      updateDocumentNonBlocking(voterRef, cleanedUpdateData);
+    if (hasChanges) {
+      updateDocumentNonBlocking(voterRef, updateData);
       toast({
         title: 'Voter Updated',
         description: `${voter.name}'s information has been updated.`,
@@ -166,7 +166,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <div className="grid gap-2">
               <Label htmlFor="epicId">Voter ID (EPIC)</Label>
               <Input id="epicId" {...form.register('epicId')} disabled={!isEpicIdEditable} />
-              {!isEpicIdEditable && canSeeAndEditContactInfo && (
+              {!isEpicIdEditable && (
                 <p className="text-xs text-muted-foreground mt-1">
                   Voter ID can only be edited by an Admin or Manager.
                 </p>
@@ -196,10 +196,10 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
           {canAddPhoto && (
             <>
               <div className="grid gap-2">
-                <Label htmlFor="photo">Photo</Label>
+                <Label htmlFor="photo">Photo (under 500KB)</Label>
                 <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
               </div>
-              {form.watch('photoUrl') && (
+              {form.watch('photoUrl') && canSeePhoto && (
                 <div className="flex justify-center">
                     <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
                 </div>
