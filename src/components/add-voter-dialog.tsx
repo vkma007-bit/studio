@@ -74,8 +74,11 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
             return;
         }
 
+      const assignedAgentId = data.assignedAgentId === 'unassigned' ? undefined : data.assignedAgentId;
+
       const newVoter: Omit<Voter, 'id'> = {
         ...data,
+        assignedAgentId,
         status: 'New',
         age: Number(data.age),
       };
@@ -187,7 +190,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
                   <SelectValue placeholder="Select a user to assign" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="">- Unassigned -</SelectItem>
+                    <SelectItem value="unassigned">- Unassigned -</SelectItem>
                   {agents.map(agent => (
                     <SelectItem key={agent.id} value={agent.id}>{agent.name}</SelectItem>
                   ))}

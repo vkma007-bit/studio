@@ -26,19 +26,21 @@ interface AssignAgentDialogProps {
 
 export function AssignAgentDialog({ agents, voter }: AssignAgentDialogProps) {
   const [open, setOpen] = useState(false);
-  const [selectedAgentId, setSelectedAgentId] = useState(voter.assignedAgentId || '');
+  const [selectedAgentId, setSelectedAgentId] = useState(voter.assignedAgentId || 'unassigned');
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleSave = () => {
     const voterRef = doc(firestore, 'voters', voter.id);
-    
+    const newAgentId = selectedAgentId === 'unassigned' ? null : selectedAgentId;
+    const currentAgentId = voter.assignedAgentId || null;
+
     // Only update if the value has actually changed
-    if ((voter.assignedAgentId || '') !== selectedAgentId) {
-        updateDocumentNonBlocking(voterRef, { assignedAgentId: selectedAgentId || null }); // Send null if unassigned
+    if (currentAgentId !== newAgentId) {
+        updateDocumentNonBlocking(voterRef, { assignedAgentId: newAgentId }); // Send null if unassigned
         toast({
             title: 'Assignment Updated',
-            description: `${voter.name} has been ${selectedAgentId ? 'assigned' : 'unassigned'}.`,
+            description: `${voter.name} has been ${newAgentId ? 'assigned' : 'unassigned'}.`,
         });
     }
     setOpen(false);
@@ -66,7 +68,7 @@ export function AssignAgentDialog({ agents, voter }: AssignAgentDialogProps) {
               <SelectValue placeholder="Select a user to assign" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="">- Unassigned -</SelectItem>
+                <SelectItem value="unassigned">- Unassigned -</SelectItem>
               {agents.map(agent => (
                 <SelectItem key={agent.id} value={agent.id}>{agent.name}</SelectItem>
               ))}
