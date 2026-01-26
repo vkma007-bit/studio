@@ -29,7 +29,7 @@ const formSchema = z.object({
   serialNo: z.string().min(1, 'Serial No. is required'),
   name: z.string().min(1, 'Name is required'),
   fatherName: z.string().min(1, "Father's name is required"),
-  epicId: z.string().optional(),
+  epicId: z.string().min(1, 'Voter ID is required'),
   gender: z.enum(['Male', 'Female', 'Other']),
   age: z.coerce.number().min(18, 'Age must be at least 18'),
   address: z.string().optional(),
@@ -186,6 +186,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
            <div>
               <Label htmlFor="epicId">Voter ID (EPIC)</Label>
               <Input id="epicId" {...form.register('epicId')} />
+              {form.formState.errors.epicId && <p className="text-destructive text-xs mt-1">{form.formState.errors.epicId.message}</p>}
           </div>
           <div>
             <Label htmlFor="name">Name</Label>

@@ -47,7 +47,7 @@ export default function BulkAssignPage() {
       (voter.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
        voter.partNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
        voter.serialNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-       voter.epicId?.toLowerCase().includes(searchTerm.toLowerCase()))
+       (voter.epicId || '').toLowerCase().includes(searchTerm.toLowerCase()))
     );
   }, [voters, searchTerm]);
 

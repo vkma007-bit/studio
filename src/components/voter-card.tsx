@@ -90,14 +90,12 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
       </CardHeader>
       <CardContent className="p-4 pt-0 text-sm flex-grow">
         <div className="space-y-3">
-          {voter.epicId && (
-            <div className="flex items-start gap-3">
-              <Fingerprint className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-              <p className="text-muted-foreground">
-                Voter ID: {voter.epicId}
-              </p>
-            </div>
-          )}
+          <div className="flex items-start gap-3">
+            <Fingerprint className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+            <p className="text-muted-foreground">
+              Voter ID: {voter.epicId}
+            </p>
+          </div>
           {voter.pollingStationName && (
             <div className="flex items-start gap-3">
               <Vote className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />

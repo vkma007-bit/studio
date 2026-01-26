@@ -27,7 +27,7 @@ const VOTER_FIELDS: (keyof Omit<Voter, 'id' | 'status'>)[] = [
   'partNo', 'serialNo', 'epicId', 'name', 'fatherName', 'gender', 'age', 'address', 'phone', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId'
 ];
 
-const REQUIRED_FIELDS: (keyof Voter)[] = ['partNo', 'serialNo', 'name', 'fatherName', 'gender', 'age'];
+const REQUIRED_FIELDS: (keyof Voter)[] = ['partNo', 'serialNo', 'epicId', 'name', 'fatherName', 'gender', 'age'];
 
 const SKIP_COLUMN_VALUE = '--skip--';
 

@@ -12,7 +12,7 @@ export type VoterStatus =
 
 export type Voter = {
   id: string;
-  epicId?: string;
+  epicId: string;
   partNo: string;
   serialNo: string;
   name: string;
