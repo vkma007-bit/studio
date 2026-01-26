@@ -26,20 +26,26 @@ export default function AgentPage() {
   }, [isUserLoading, user, router]);
 
   const agentRef = useMemoFirebase(() => {
-    if (!firestore || !agentId || !user) return null;
+    if (!firestore || !agentId) return null;
     return doc(firestore, 'agents', agentId);
-  }, [firestore, agentId, user]);
+  }, [firestore, agentId]);
   
-  const { data: agent, isLoading: agentLoading } = useDoc<Agent>(agentRef);
+  const { data: agent, isLoading: isAgentLoading } = useDoc<Agent>(agentRef);
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !agentId || !user) return null;
+    if (!firestore || !agentId) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', '==', agentId));
-  }, [firestore, agentId, user]);
+  }, [firestore, agentId]);
   
-  const { data: assignedVoters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
+  const { data: assignedVoters, isLoading: isVotersLoading } = useCollection<Voter>(votersQuery);
 
-  if (agentLoading || votersLoading || isUserLoading || !user) {
+  const agentsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'agents'));
+  }, [firestore]);
+  const { data: agents, isLoading: isAgentsLoading } = useCollection<Agent>(agentsQuery);
+
+  if (isAgentLoading || isVotersLoading || isUserLoading || !user || isAgentsLoading) {
     return <div className="container mx-auto p-4 md:p-8">Loading agent data...</div>
   }
 
@@ -71,7 +77,7 @@ export default function AgentPage() {
       {assignedVoters && assignedVoters.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {assignedVoters.map((voter) => (
-            <VoterCard key={voter.id} voter={voter} variant="detailed" />
+            <VoterCard key={voter.id} voter={voter} variant="detailed" agents={agents || []} />
           ))}
         </div>
       ) : (
