@@ -59,8 +59,19 @@ export default function LoginPage() {
           return;
         }
 
-        // Device Lock Logic
-        if (settings.isDeviceLockEnabled) {
+        // Determine user role to apply device lock conditionally
+        const superAdminRef = doc(firestore, 'roles_superadmin', user.uid);
+        const adminRef = doc(firestore, 'roles_admin', user.uid);
+        const [superAdminSnap, adminSnapRole] = await Promise.all([
+          getDoc(superAdminRef),
+          getDoc(adminRef)
+        ]);
+
+        const isPrivilegedUser = superAdminSnap.exists() || adminSnapRole.exists();
+
+
+        // Device Lock Logic - ONLY for agents
+        if (settings.isDeviceLockEnabled && !isPrivilegedUser) {
             const localDeviceId = localStorage.getItem('deviceId');
             if (agentData.deviceLockActive && agentData.deviceId) {
               if (agentData.deviceId !== localDeviceId) {
