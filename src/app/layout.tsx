@@ -7,6 +7,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 export const metadata: Metadata = {
   title: 'VoteLink - Voter Management',
   description: 'Manage voter directories and campaign assignments efficiently.',
+  manifest: '/manifest.json'
 };
 
 export default function RootLayout({
@@ -23,6 +24,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap"
           rel="stylesheet"
         />
+        <meta name="theme-color" content="#3C4CAD" />
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
