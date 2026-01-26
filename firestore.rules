@@ -4,6 +4,7 @@
  * Admins have full read and write access to all data.
  * Managers have full read access and can update specific voter fields ('status', 'phone', 'address', etc.) for any voter.
  * Agents have restricted access. They can read the voters specifically assigned to them and can ONLY update the 'status' and contact details of those voters.
+ * Any signed-in user can update certain contact fields (phone, address, photo) IF AND ONLY IF those fields are currently empty.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
@@ -32,28 +33,36 @@ service cloud.firestore {
     /**
      * @description
      * Rules for the `voters` collection.
-     * Admins: Full R/W.
-     * Managers: Full Read, selective Update on all voters.
-     * Agents: Read on all (for directory), but can only get full data and update their assigned voters.
-     * All authenticated users can create new voters.
      */
     match /voters/{voterId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
       allow create: if isSignedIn();
-      // Admins can update any field. Managers and Agents can only update contact/status fields.
-      // Furthermore, agents/managers can only edit a phone number if it's not already set.
-      allow update: if isAdmin() ||
+
+      allow update: if
+        // Admins can do anything.
+        isAdmin() ||
+        // Managers have broad permissions, with a restriction on overwriting phone numbers.
         (
           isManager() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes']) &&
           (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
         ) ||
+        // Assigned agents can update status and contact info, but not overwrite phone.
         (
           isSignedIn() && resource.data.assignedAgentId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'notes']) &&
           (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
+        ) ||
+        // Any signed-in user can fill empty contact fields and update notes.
+        (
+          isSignedIn() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'address', 'photoUrl', 'notes']) &&
+          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == '')) &&
+          (!('address' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.address == null || resource.data.address == '')) &&
+          (!('photoUrl' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.photoUrl == null || resource.data.photoUrl == ''))
         );
+
       allow delete: if isAdmin();
     }
 

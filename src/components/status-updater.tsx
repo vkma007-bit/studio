@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const STATUS_OPTIONS: VoterStatus[] = [
     "New",
+    "Identified",
     "Not Contacted",
     "Contacted Once",
     "Contacted Twice",
@@ -34,6 +35,7 @@ const getBadgeClass = (s: VoterStatus) => {
         return 'bg-green-100 text-green-800 border-green-200 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800/80';
       case 'Not Supportive':
           return 'bg-red-100 text-red-800 border-red-200 hover:bg-red-200 dark:bg-red-900/50 dark:text-red-300 dark:border-red-800/80';
+      case 'Identified':
       case 'Contacted Once':
       case 'Contacted Twice':
       case 'Contacted Thrice':

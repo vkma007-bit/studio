@@ -54,6 +54,7 @@
           "description": "Contact status of the voter.",
           "enum": [
             "New",
+            "Identified",
             "Not Contacted",
             "Contacted Once",
             "Contacted Twice",
@@ -75,6 +76,10 @@
         "pollingStationAddress": {
           "type": "string",
           "description": "Address of the polling station."
+        },
+        "notes": {
+          "type": "string",
+          "description": "General notes about the voter."
         }
       },
       "required": [

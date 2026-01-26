@@ -1,5 +1,6 @@
 export type VoterStatus = 
   | "New"
+  | "Identified"
   | "Not Contacted"
   | "Contacted Once"
   | "Contacted Twice"
@@ -25,6 +26,7 @@ export type Voter = {
   photoUrl?: string;
   pollingStationName?: string;
   pollingStationAddress?: string;
+  notes?: string;
 };
 
 export type Agent = {

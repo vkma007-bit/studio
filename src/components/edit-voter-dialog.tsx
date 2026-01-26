@@ -31,6 +31,7 @@ const formSchema = z.object({
   photoUrl: z.string().optional(),
   pollingStationName: z.string().optional(),
   pollingStationAddress: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type VoterEditFormValues = z.infer<typeof formSchema>;
@@ -54,6 +55,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
       photoUrl: voter.photoUrl || '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
+      notes: voter.notes || '',
     },
   });
 
@@ -77,6 +79,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     const address = data.address?.trim();
     const pollingStationName = data.pollingStationName?.trim();
     const pollingStationAddress = data.pollingStationAddress?.trim();
+    const notes = data.notes?.trim();
 
     if (epicId !== voter.epicId) updateData.epicId = epicId;
     if (phone !== voter.phone) updateData.phone = phone;
@@ -84,6 +87,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     if (data.photoUrl !== voter.photoUrl) updateData.photoUrl = data.photoUrl;
     if (pollingStationName !== voter.pollingStationName) updateData.pollingStationName = pollingStationName;
     if (pollingStationAddress !== voter.pollingStationAddress) updateData.pollingStationAddress = pollingStationAddress;
+    if (notes !== voter.notes) updateData.notes = notes;
 
 
     if (Object.keys(updateData).length > 0) {
@@ -96,7 +100,10 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     setOpen(false);
   };
   
-  const isPhoneEditable = role === 'admin' || !voter.phone?.trim();
+  const canAdminOverwrite = role === 'admin';
+  const isPhoneEditable = canAdminOverwrite || !voter.phone?.trim();
+  const isAddressEditable = canAdminOverwrite || !voter.address?.trim();
+  const isPhotoEditable = canAdminOverwrite || !voter.photoUrl?.trim();
   const isEpicIdEditable = role === 'admin' || role === 'manager';
 
   return (
@@ -135,11 +142,25 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="address">Address</Label>
-            <Textarea id="address" {...form.register('address')} />
+            <Textarea id="address" {...form.register('address')} disabled={!isAddressEditable} />
+             {!isAddressEditable && (
+              <p className="text-xs text-muted-foreground mt-1">
+                An existing address can only be changed by an Admin.
+              </p>
+            )}
+          </div>
+           <div className="grid gap-2">
+            <Label htmlFor="notes">Notes</Label>
+            <Textarea id="notes" {...form.register('notes')} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="photo">Photo</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
+            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={!isPhotoEditable} />
+             {!isPhotoEditable && (
+              <p className="text-xs text-muted-foreground mt-1">
+                An existing photo can only be changed by an Admin.
+              </p>
+            )}
           </div>
           {form.watch('photoUrl') && (
             <div className="flex justify-center">
