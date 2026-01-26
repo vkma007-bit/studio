@@ -148,12 +148,6 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                 ) : (
                     voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
                 )}
-                 {identifiedByAgent && (
-                  <div className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400">
-                    <UserCheck className="h-3 w-3" />
-                    <span className='truncate'>Identified by {identifiedByAgent.name}</span>
-                  </div>
-                )}
             </div>
             {canEdit && variant === 'basic' && (
               <div className='flex-shrink-0 flex gap-2'>

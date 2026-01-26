@@ -2,21 +2,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, doc } from 'firebase/firestore';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { collection, query } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
-
-const ITEMS_PER_PAGE = 12;
+import { Button } from '@/components/ui/button';
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice", "Identified",
@@ -27,11 +22,6 @@ export default function HomePage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchField, setSearchField] = useState<keyof Voter>('name');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [filterAgentId, setFilterAgentId] = useState<string>('all');
   
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user || role !== 'admin') return null;
@@ -172,47 +162,6 @@ export default function HomePage() {
     return duplicates;
   }, [voters]);
 
-  const filteredVoters = useMemo(() => {
-    if (!voters) return [];
-    let result = voters;
-
-    if (filterAgentId !== 'all') {
-        if (filterAgentId === 'unassigned') {
-            result = result.filter(voter => !voter.assignedAgentId);
-        } else {
-            result = result.filter(voter => voter.assignedAgentId === filterAgentId);
-        }
-    }
-
-    if (searchTerm.trim()) {
-        result = result.filter((voter) => {
-            const value = voter[searchField];
-            if (value) {
-                return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
-            }
-            return false;
-        });
-    }
-    return result;
-  }, [voters, searchTerm, searchField, filterAgentId]);
-  
-  const filterAgentName = useMemo(() => {
-    if (filterAgentId === 'all') return null;
-    if (filterAgentId === 'unassigned') return 'Unassigned Voters';
-    return agents?.find(a => a.id === filterAgentId)?.name || null;
-  }, [filterAgentId, agents]);
-
-  const paginatedVoters = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredVoters.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredVoters, currentPage]);
-
-  const totalPages = Math.ceil(filteredVoters.length / ITEMS_PER_PAGE);
-
-  const agentsMap = useMemo(() => {
-    if (!agents) return new Map<string, string>();
-    return new Map(agents.map(agent => [agent.id, agent.name]));
-  }, [agents]);
 
   if (isUserLoading || isRoleLoading || !user || role !== 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
@@ -284,7 +233,7 @@ export default function HomePage() {
             <div>
                 <CardTitle>Agent Assignments & Status</CardTitle>
                 <CardDescription>
-                    Click an agent's row to filter the directory below, or click 'View Voters' to see their specific list.
+                    Click 'View Voters' to see an agent's specific list of assigned voters.
                 </CardDescription>
             </div>
           </div>
@@ -295,7 +244,7 @@ export default function HomePage() {
               {groupedAgentStats.map(group => (
                 <div key={group.id}>
                     <h3 className="text-lg font-semibold mb-2 px-2">{group.name}</h3>
-                    <Accordion type="single" collapsible className="w-full border rounded-md" value={filterAgentId} onValueChange={(value) => setFilterAgentId(value || 'all')}>
+                    <Accordion type="single" collapsible className="w-full border rounded-md">
                         {group.agents.map(stat => (
                         <AccordionItem value={stat.id} key={stat.id}>
                             <AccordionTrigger>
@@ -307,7 +256,7 @@ export default function HomePage() {
                                         <Link href={`/agents/${stat.id}`}>View Voters</Link>
                                     </Button>
                                 )}
-                                <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
+                                <Badge variant={'secondary'}>
                                     {stat.totalVoters} Voters
                                 </Badge>
                                 </div>
@@ -336,76 +285,6 @@ export default function HomePage() {
           )}
         </CardContent>
       </Card>
-
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">
-            {filterAgentName ? `Voter Directory (for ${filterAgentName})` : 'Voter Directory'}
-            {' '}
-            ({filteredVoters.length})
-        </h2>
-        <div className="flex gap-2 items-center">
-            <Select value={searchField} onValueChange={(value) => {
-              setSearchField(value as keyof Voter);
-              setSearchTerm('');
-            }}>
-                <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="Search by" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="name">Name</SelectItem>
-                    <SelectItem value="partNo">Part No.</SelectItem>
-                    <SelectItem value="serialNo">Serial No.</SelectItem>
-                    <SelectItem value="epicId">Voter ID</SelectItem>
-                    <SelectItem value="phone">Phone</SelectItem>
-                    <SelectItem value="address">Address</SelectItem>
-                </SelectContent>
-            </Select>
-            <Input
-              placeholder={`Search by ${searchField}...`}
-              className="max-w-sm"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-        </div>
-      </div>
-
-      {votersLoading || agentsLoading ? (
-        <p>Loading voters...</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {paginatedVoters.map((voter) => (
-              <VoterCard 
-                key={voter.id} 
-                voter={voter} 
-                variant="basic"
-                agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
-                agents={agents || []}
-              />
-            ))}
-          </div>
-          <div className="flex justify-center items-center gap-4 mt-8">
-            <Button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-            >
-              Previous
-            </Button>
-            <span>
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-            >
-              Next
-            </Button>
-          </div>
-        </>
-      )}
     </div>
   );
 }
