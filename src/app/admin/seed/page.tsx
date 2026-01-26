@@ -75,7 +75,7 @@ export default function SeedPage() {
                 <AlertTitle>Important Information</AlertTitle>
                 <AlertDescription>
                     <ul className="list-disc pl-5 space-y-1">
-                    <li>This action can add 2 sample agents and 12 sample voters.</li>
+                    <li>This action can add 2 sample agents and 4 sample voters.</li>
                     <li>To prevent data duplication, this process will only add data to a collection ('agents' or 'voters') if it is currently empty. If a collection already has data, it will be skipped.</li>
                     <li>The sample agents use placeholder IDs. To make them functional, create users in Firebase Authentication and update the document IDs in the `agents` collection to match the new User UIDs.</li>
                     </ul>
