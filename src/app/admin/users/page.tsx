@@ -27,7 +27,7 @@ const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
-  role: z.enum(['agent', 'manager', 'admin', 'superadmin']),
+  role: z.enum(['agent', 'manager', 'admin']),
   managerId: z.string().optional(),
 });
 
@@ -132,7 +132,7 @@ export default function UserManagementPage() {
     const superAdminRoleCleanupRef = doc(firestore, 'roles_superadmin', data.uid);
     batch.delete(managerRoleCleanupRef);
     batch.delete(adminRoleCleanupRef);
-    batch.delete(superAdminRoleCleanupRef);
+    // Note: We don't delete superadmin role from client, that's a manual operation.
 
     // 3. Create new role document if needed
     if (data.role === 'manager') {
@@ -143,11 +143,7 @@ export default function UserManagementPage() {
       const adminRoleRef = doc(firestore, 'roles_admin', data.uid);
       batch.set(adminRoleRef, { isAdmin: true });
     }
-    if (data.role === 'superadmin') {
-      const superAdminRoleRef = doc(firestore, 'roles_superadmin', data.uid);
-      batch.set(superAdminRoleRef, { isSuperAdmin: true });
-    }
-
+    // Note: Superadmin role cannot be assigned here.
 
     try {
       await batch.commit();
@@ -171,6 +167,16 @@ export default function UserManagementPage() {
   const handleDeleteUser = async (userToDelete: DisplayUser) => {
     if (!firestore) return;
 
+    // Prevent deleting a superadmin from the UI
+    if (userToDelete.role === 'superadmin') {
+      toast({
+        variant: 'destructive',
+        title: 'Action Not Allowed',
+        description: 'Superadmin users cannot be deleted from the application UI.',
+      });
+      return;
+    }
+
     const batch = writeBatch(firestore);
 
     // Delete from agents collection
@@ -183,15 +189,12 @@ export default function UserManagementPage() {
     if (userToDelete.role === 'admin') {
       batch.delete(doc(firestore, 'roles_admin', userToDelete.id));
     }
-    if (userToDelete.role === 'superadmin') {
-      batch.delete(doc(firestore, 'roles_superadmin', userToDelete.id));
-    }
 
     try {
         await batch.commit();
         toast({
             title: 'User Deleted',
-            description: `${userToDelete.name}'s records have been removed from the database. Note: This does not delete their authentication account.`,
+            description: `${userToDelete.name}'s records have been removed. This does not delete their auth account.`,
         });
     } catch (error: any) {
         toast({
@@ -204,6 +207,15 @@ export default function UserManagementPage() {
 
   const handleToggleStatus = async (userToUpdate: DisplayUser, isDeactivated: boolean) => {
     if (!firestore) return;
+
+    if (userToUpdate.role === 'superadmin') {
+      toast({
+        variant: 'destructive',
+        title: 'Action Not Allowed',
+        description: 'Superadmin status cannot be changed from the application UI.',
+      });
+      return;
+    }
 
     const agentRef = doc(firestore, 'agents', userToUpdate.id);
     try {
@@ -251,16 +263,15 @@ export default function UserManagementPage() {
         <div className="lg:col-span-1 space-y-8">
           <Card>
             <CardHeader>
-                <CardTitle>How to Add a User in Firebase</CardTitle>
+                <CardTitle>How to Add a User</CardTitle>
             </CardHeader>
             <CardContent>
                 <div className="space-y-4 text-sm text-muted-foreground">
-                   <p>1. Go to your Firebase Console.</p>
-                   <p>2. Navigate to the <strong>Authentication</strong> section.</p>
-                   <p>3. Click the <strong>Add user</strong> button.</p>
-                   <p>4. Enter their email and a temporary password.</p>
-                   <p>5. After creating the user, copy the <strong>User UID</strong> from the user list.</p>
-                   <p>6. Paste the UID into the "User Auth UID" field in the form below to complete onboarding.</p>
+                   <p>1. Go to your Firebase Console &gt; <strong>Authentication</strong> section.</p>
+                   <p>2. Click <strong>Add user</strong>, then enter their email and a temporary password.</p>
+                   <p>3. After creating, copy the <strong>User UID</strong> from the user list.</p>
+                   <p>4. Paste the UID into the form below to onboard them into the app.</p>
+                   <p className='font-bold mt-2'>To grant Super Admin, manually add a document in your Firestore `roles_superadmin` collection with the user's UID as the document ID.</p>
                 </div>
             </CardContent>
           </Card>
@@ -269,7 +280,7 @@ export default function UserManagementPage() {
             <CardHeader>
               <CardTitle>Onboard New User</CardTitle>
               <CardDescription>
-                First, create an account for the user in the Firebase Authentication console. Then, copy their UID and fill out this form to assign them a role and profile in the app.
+                Onboard a new Agent, Manager, or Admin into the app.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -291,7 +302,7 @@ export default function UserManagementPage() {
                 </div>
                 <div>
                   <Label htmlFor="role">Role</Label>
-                  <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin' | 'superadmin')} defaultValue={form.getValues('role')}>
+                  <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin')} defaultValue={form.getValues('role')}>
                     <SelectTrigger id="role">
                       <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
@@ -299,7 +310,6 @@ export default function UserManagementPage() {
                       <SelectItem value="agent">Agent</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
-                      {(role === 'admin' || role === 'superadmin') && <SelectItem value="superadmin">Super Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
@@ -411,7 +421,7 @@ export default function UserManagementPage() {
                                   </Badge>
                               </TableCell>
                               <TableCell className='text-right flex items-center justify-end gap-2'>
-                                  {dUser.id !== user?.uid && (
+                                  {dUser.id !== user?.uid && dUser.role !== 'superadmin' && (
                                     <EditUserDialog userToEdit={dUser} managersList={managersList} />
                                   )}
                                   <div className="flex items-center space-x-2">
@@ -419,7 +429,7 @@ export default function UserManagementPage() {
                                           id={`status-switch-${dUser.id}`}
                                           checked={!dUser.deactivated}
                                           onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
-                                          disabled={dUser.id === user?.uid}
+                                          disabled={dUser.id === user?.uid || dUser.role === 'superadmin'}
                                           aria-label="Activate or Deactivate User"
                                       />
                                       <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
@@ -428,7 +438,7 @@ export default function UserManagementPage() {
                                   </div>
                                   <AlertDialog>
                                       <AlertDialogTrigger asChild>
-                                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid}>
+                                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid || dUser.role === 'superadmin'}>
                                               <Trash className="h-4 w-4" />
                                           </Button>
                                       </AlertDialogTrigger>

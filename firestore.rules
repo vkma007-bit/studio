@@ -87,17 +87,20 @@ service cloud.firestore {
       allow create: if isSuperAdmin() || isAdmin();
       // Only Admins/SuperAdmins can update agent profiles.
       allow update: if isSuperAdmin() || isAdmin();
-      allow delete: if isSuperAdmin() || isAdmin();
+      // Superadmins cannot be deleted from the UI.
+      allow delete: if (isSuperAdmin() || isAdmin()) && !exists(/databases/$(database)/documents/roles_superadmin/$(agentId));
     }
 
     /**
      * @description
-     * Rules for the `roles_superadmin` collection. Admins and Super Admins can manage super admins.
+     * Rules for the `roles_superadmin` collection.
+     * Write access is disabled from the client. This role must be assigned manually from the Firebase console
+     * for security reasons. Admins can still read the collection to identify who is a superadmin.
      */
      match /roles_superadmin/{userId} {
       allow get: if isSuperAdmin() || isAdmin() || (isSignedIn() && request.auth.uid == userId);
       allow list: if isSuperAdmin() || isAdmin();
-      allow create, update, delete: if isSuperAdmin() || isAdmin();
+      allow write: if false; // This role must be granted manually in the database.
     }
 
     /**
