@@ -1,6 +1,14 @@
 # Settings to manage and configure a Firebase App Hosting backend.
 # https://firebase.google.com/docs/app-hosting/configure
 
+# To connect a custom domain to your Firebase App Hosting backend, you need to
+# do so from the Firebase Console.
+# 1. Go to your project in the Firebase Console.
+# 2. Navigate to the "App Hosting" section.
+# 3. Click "Add custom domain" and follow the wizard.
+# This process involves verifying domain ownership by adding DNS records and
+# cannot be configured from this file.
+
 runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
