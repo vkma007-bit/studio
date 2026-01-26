@@ -23,6 +23,7 @@ import { PlusCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
+import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
   partNo: z.string().min(1, 'Part No. is required'),
@@ -33,6 +34,7 @@ const formSchema = z.object({
   gender: z.enum(['Male', 'Female', 'Other']),
   age: z.coerce.number().min(18, 'Age must be at least 18'),
   address: z.string().optional(),
+  fullAddress: z.string().optional(),
   phone: z.string().optional(),
   pollingStationName: z.string().optional(),
   pollingStationAddress: z.string().optional(),
@@ -211,6 +213,10 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
            <div>
               <Label htmlFor="address">Address</Label>
               <Input id="address" {...form.register('address')} />
+          </div>
+          <div>
+              <Label htmlFor="fullAddress">Full Address</Label>
+              <Textarea id="fullAddress" {...form.register('fullAddress')} />
           </div>
            <div>
               <Label htmlFor="pollingStationName">Polling Station Name</Label>

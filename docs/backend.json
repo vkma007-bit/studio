@@ -37,6 +37,10 @@
           "type": "string",
           "description": "Address of the voter."
         },
+        "fullAddress": {
+          "type": "string",
+          "description": "Full, detailed address of the voter."
+        },
         "phone": {
           "type": "string",
           "description": "Phone number of the voter."

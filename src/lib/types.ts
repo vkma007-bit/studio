@@ -19,6 +19,7 @@ export type Voter = {
   fatherName: string;
   gender: 'Male' | 'Female' | 'Other';
   address?: string;
+  fullAddress?: string;
   phone?: string;
   age: number;
   assignedAgentId?: string;

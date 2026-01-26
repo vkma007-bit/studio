@@ -30,6 +30,7 @@ const formSchema = z.object({
   epicId: z.string().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
+  fullAddress: z.string().optional(),
   photoUrl: z.string().optional(),
   pollingStationName: z.string().optional(),
   pollingStationAddress: z.string().optional(),
@@ -56,6 +57,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const canSeePhoto = canSeeAndEditContactInfo || !voter.photoUrl;
   const canAddPhoto = canSeeAndEditContactInfo || !voter.photoUrl;
 
+  const canSeeAndEditFullAddress = isPrivilegedUser || !voter.fullAddress;
+
 
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
@@ -63,6 +66,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       epicId: voter.epicId || '',
       phone: voter.phone || '',
       address: voter.address || '',
+      fullAddress: voter.fullAddress || '',
       photoUrl: voter.photoUrl || '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
@@ -108,7 +112,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     const updateData: { [key: string]: any } = {};
 
     const fields: (keyof VoterEditFormValues)[] = [
-        'epicId', 'phone', 'address', 'photoUrl', 
+        'epicId', 'phone', 'address', 'fullAddress', 'photoUrl', 
         'pollingStationName', 'pollingStationAddress', 'notes'
     ];
     
@@ -132,6 +136,9 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                 canUpdate = !voterValue || canSeeAndEditContactInfo;
                 break;
             case 'address':
+                canUpdate = !voterValue || isPrivilegedUser;
+                break;
+            case 'fullAddress':
                 canUpdate = !voterValue || isPrivilegedUser;
                 break;
             case 'notes':
@@ -198,6 +205,13 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <div className="grid gap-2">
               <Label htmlFor="address">Address</Label>
               <Textarea id="address" {...form.register('address')} />
+            </div>
+          )}
+
+          {canSeeAndEditFullAddress && (
+            <div className="grid gap-2">
+              <Label htmlFor="fullAddress">Full Address</Label>
+              <Textarea id="fullAddress" {...form.register('fullAddress')} />
             </div>
           )}
 
