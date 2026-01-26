@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
 import { Pencil } from 'lucide-react';
 import Image from 'next/image';
+import { useAuthRole } from '@/hooks/use-auth-role';
 
 const formSchema = z.object({
   epicId: z.string().optional(),
@@ -38,20 +39,24 @@ type VoterEditFormValues = z.infer<typeof formSchema>;
 
 interface VoterEditDialogProps {
   voter: Voter;
-  role: 'admin' | 'manager' | 'agent' | null;
 }
 
-export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
+export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const { user, role } = useAuthRole();
+
+  const isAssignedToMe = user?.uid === voter.assignedAgentId;
+  const isPrivilegedUser = role === 'admin' || role === 'manager';
+  const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
 
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      epicId: voter.epicId || '',
-      phone: voter.phone || '',
-      address: voter.address || '',
+      epicId: canSeeAndEditContactInfo ? voter.epicId || '' : '',
+      phone: canSeeAndEditContactInfo ? voter.phone || '' : '',
+      address: canSeeAndEditContactInfo ? voter.address || '' : '',
       photoUrl: voter.photoUrl || '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
@@ -74,20 +79,35 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     const voterRef = doc(firestore, 'voters', voter.id);
     const updateData: Partial<Voter> = {};
     
-    const epicId = data.epicId?.trim();
-    const phone = data.phone?.trim();
-    const address = data.address?.trim();
-    const pollingStationName = data.pollingStationName?.trim();
-    const pollingStationAddress = data.pollingStationAddress?.trim();
-    const notes = data.notes?.trim();
+    // Non-sensitive fields that can always be updated
+    const photoUrl = data.photoUrl;
+    if (photoUrl !== voter.photoUrl) updateData.photoUrl = photoUrl;
 
-    if (epicId !== voter.epicId) updateData.epicId = epicId;
-    if (phone !== voter.phone) updateData.phone = phone;
-    if (address !== voter.address) updateData.address = address;
-    if (data.photoUrl !== voter.photoUrl) updateData.photoUrl = data.photoUrl;
+    const pollingStationName = data.pollingStationName?.trim();
     if (pollingStationName !== voter.pollingStationName) updateData.pollingStationName = pollingStationName;
+    
+    const pollingStationAddress = data.pollingStationAddress?.trim();
     if (pollingStationAddress !== voter.pollingStationAddress) updateData.pollingStationAddress = pollingStationAddress;
+
+    const notes = data.notes?.trim();
     if (notes !== voter.notes) updateData.notes = notes;
+    
+    // Handle sensitive fields based on permissions
+    if (canSeeAndEditContactInfo) {
+      const epicId = data.epicId?.trim();
+      if (epicId !== voter.epicId) updateData.epicId = epicId;
+
+      const phone = data.phone?.trim();
+      if (phone !== voter.phone) updateData.phone = phone;
+
+      const address = data.address?.trim();
+      if (address !== voter.address) updateData.address = address;
+    } else {
+      // If user cannot see contact info, they can only ADD it if it's currently empty
+      if (!voter.epicId && data.epicId) updateData.epicId = data.epicId.trim();
+      if (!voter.phone && data.phone) updateData.phone = data.phone.trim();
+      if (!voter.address && data.address) updateData.address = data.address.trim();
+    }
 
 
     if (Object.keys(updateData).length > 0) {
@@ -100,7 +120,7 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
     setOpen(false);
   };
   
-  const isEpicIdEditable = role === 'admin' || role === 'manager';
+  const isEpicIdEditable = isPrivilegedUser;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -118,23 +138,33 @@ export function VoterEditDialog({ voter, role }: VoterEditDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
-          <div className="grid gap-2">
-            <Label htmlFor="epicId">Voter ID (EPIC)</Label>
-            <Input id="epicId" {...form.register('epicId')} disabled={!isEpicIdEditable} />
-            {!isEpicIdEditable && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Voter ID can only be edited by an Admin or Manager.
-              </p>
-            )}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" {...form.register('phone')} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="address">Address</Label>
-            <Textarea id="address" {...form.register('address')} />
-          </div>
+          
+          {(canSeeAndEditContactInfo || !voter.epicId) && (
+            <div className="grid gap-2">
+              <Label htmlFor="epicId">Voter ID (EPIC)</Label>
+              <Input id="epicId" {...form.register('epicId')} disabled={!isEpicIdEditable} />
+              {!isEpicIdEditable && canSeeAndEditContactInfo && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Voter ID can only be edited by an Admin or Manager.
+                </p>
+              )}
+            </div>
+          )}
+
+          {(canSeeAndEditContactInfo || !voter.phone) && (
+            <div className="grid gap-2">
+              <Label htmlFor="phone">Phone</Label>
+              <Input id="phone" {...form.register('phone')} />
+            </div>
+          )}
+          
+          {(canSeeAndEditContactInfo || !voter.address) && (
+            <div className="grid gap-2">
+              <Label htmlFor="address">Address</Label>
+              <Textarea id="address" {...form.register('address')} />
+            </div>
+          )}
+
            <div className="grid gap-2">
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" {...form.register('notes')} />

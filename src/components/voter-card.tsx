@@ -109,13 +109,13 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
               </p>
             </div>
           )}
-          {variant === 'basic' && voter.phone && canSeeContactInfo && (
+          {voter.phone && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.phone}</p>
             </div>
           )}
-          {variant === 'basic' && voter.address && canSeeContactInfo && (
+          {voter.address && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.address}</p>
@@ -139,7 +139,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             >
                 <UserCheck className="h-4 w-4" />
             </Button>
-            <VoterEditDialog voter={voter} role={role} />
+            <VoterEditDialog voter={voter} />
           </div>
         </div>
       ) : (
@@ -169,7 +169,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                     <UserCheck className="h-4 w-4" />
                 </Button>
                 {canAssign && <AssignAgentDialog agents={agents} voter={voter} />}
-                <VoterEditDialog voter={voter} role={role} />
+                <VoterEditDialog voter={voter} />
               </div>
             )}
         </div>
