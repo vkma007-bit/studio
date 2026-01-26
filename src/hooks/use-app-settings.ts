@@ -1,5 +1,5 @@
 'use client';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 export interface AppSettings {
@@ -8,19 +8,23 @@ export interface AppSettings {
 
 export function useAppSettings() {
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
 
   const settingsRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    // Use a fixed document ID for app settings
+    // Only attempt to fetch settings if the user is logged in.
+    if (!firestore || !user) return null;
     return doc(firestore, 'settings', 'features');
-  }, [firestore]);
+  }, [firestore, user]);
 
-  const { data, isLoading } = useDoc<AppSettings>(settingsRef);
+  const { data, isLoading: isDocLoading } = useDoc<AppSettings>(settingsRef);
   
   const settings: AppSettings = {
-    // Default to true if the document doesn't exist or field is missing
+    // Default to a safe value. Access control is ultimately handled by rules and page logic.
     isVoterDirectoryEnabledForAgents: data?.isVoterDirectoryEnabledForAgents ?? true,
   };
 
-  return { settings, isLoadingSettings: isLoading };
+  // The final loading state is true if we are waiting for the user OR waiting for the doc (if a user exists).
+  const isLoadingSettings = isUserLoading || (!!user && isDocLoading);
+
+  return { settings, isLoadingSettings };
 }
