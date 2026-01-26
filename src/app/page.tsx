@@ -7,7 +7,7 @@ import { collection, query } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
-import { Users, AlertCircle } from 'lucide-react';
+import { Users, AlertCircle, Shuffle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
@@ -162,6 +162,19 @@ export default function HomePage() {
     return duplicates;
   }, [voters]);
 
+  const agentMap = useMemo(() => {
+    if (!agents) return new Map<string, string>();
+    return new Map(agents.map(agent => [agent.id, agent.name]));
+  }, [agents]);
+
+  const crossIdentifiedVoters = useMemo(() => {
+    if (!voters) return [];
+    return voters.filter(voter => 
+      voter.identifiedByAgentId && 
+      (voter.assignedAgentId !== voter.identifiedByAgentId)
+    );
+  }, [voters]);
+
 
   if (isUserLoading || isRoleLoading || !user || role !== 'admin') {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
@@ -215,6 +228,53 @@ export default function HomePage() {
                                          <p className="text-muted-foreground truncate max-w-xs">{voter.address}</p>
                                      </div>
                                  ))}
+                               </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))}
+                </Accordion>
+            </CardContent>
+        </Card>
+      )}
+
+      {crossIdentifiedVoters.length > 0 && (
+        <Card className="mb-8 border-blue-400">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50">
+                      <Shuffle className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                      <CardTitle>Cross-Identification Report</CardTitle>
+                      <CardDescription>
+                      Voters identified by an agent different from their assigned agent.
+                      </CardDescription>
+                  </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+                <Accordion type="multiple" className="w-full space-y-2">
+                    {crossIdentifiedVoters.map((voter) => (
+                        <AccordionItem value={voter.id} key={voter.id} className="border rounded-lg px-4 bg-card-foreground/5">
+                            <AccordionTrigger>
+                                <div className="flex justify-between items-center w-full pr-4">
+                                    <div className='text-left'>
+                                        <p className="font-medium">{voter.name}</p>
+                                        <p className="text-sm font-mono text-muted-foreground">{voter.epicId}</p>
+                                    </div>
+                                    <Badge variant="outline">Review Needed</Badge>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent>
+                               <div className="space-y-2 pt-2 text-sm">
+                                 <div className="flex justify-between items-center p-2 rounded-md border bg-background">
+                                     <p className="text-muted-foreground">Assigned To:</p>
+                                     <p className="font-semibold">{agentMap.get(voter.assignedAgentId!) || 'Unassigned'}</p>
+                                 </div>
+                                 <div className="flex justify-between items-center p-2 rounded-md border bg-background">
+                                     <p className="text-muted-foreground">Identified By:</p>
+                                     <p className="font-semibold">{agentMap.get(voter.identifiedByAgentId!) || 'N/A'}</p>
+                                 </div>
                                </div>
                             </AccordionContent>
                         </AccordionItem>
