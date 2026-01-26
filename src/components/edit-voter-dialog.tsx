@@ -50,6 +50,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const isAssignedToMe = user?.uid === voter.assignedAgentId;
   const isPrivilegedUser = role === 'admin' || role === 'manager';
   const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
+  const canSeePhoto = canSeeAndEditContactInfo;
+  const canAddPhoto = !voter.photoUrl || canSeeAndEditContactInfo;
 
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
@@ -57,7 +59,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       epicId: canSeeAndEditContactInfo ? voter.epicId || '' : '',
       phone: canSeeAndEditContactInfo ? voter.phone || '' : '',
       address: canSeeAndEditContactInfo ? voter.address || '' : '',
-      photoUrl: canSeeAndEditContactInfo ? voter.photoUrl || '' : '',
+      photoUrl: canSeePhoto ? voter.photoUrl || '' : '',
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
       notes: voter.notes || '',
@@ -79,29 +81,45 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     const voterRef = doc(firestore, 'voters', voter.id);
     const updateData: Partial<Voter> = {};
     
-    // Non-sensitive fields that can always be updated
-    const pollingStationName = data.pollingStationName?.trim();
-    if (pollingStationName !== voter.pollingStationName) updateData.pollingStationName = pollingStationName;
-    
-    const pollingStationAddress = data.pollingStationAddress?.trim();
-    if (pollingStationAddress !== voter.pollingStationAddress) updateData.pollingStationAddress = pollingStationAddress;
+    // Only privileged users can update polling station info.
+    if (isPrivilegedUser) {
+      const pollingStationName = data.pollingStationName?.trim();
+      if (pollingStationName !== voter.pollingStationName) {
+        updateData.pollingStationName = pollingStationName;
+      }
+      
+      const pollingStationAddress = data.pollingStationAddress?.trim();
+      if (pollingStationAddress !== voter.pollingStationAddress) {
+        updateData.pollingStationAddress = pollingStationAddress;
+      }
+    }
 
     const notes = data.notes?.trim();
-    if (notes !== voter.notes) updateData.notes = notes;
+    if (notes !== voter.notes) {
+      updateData.notes = notes;
+    }
     
     // Handle sensitive fields based on permissions
     if (canSeeAndEditContactInfo) {
       const epicId = data.epicId?.trim();
-      if (epicId !== voter.epicId) updateData.epicId = epicId;
+      if (isPrivilegedUser && epicId !== voter.epicId) {
+        updateData.epicId = epicId;
+      }
 
       const phone = data.phone?.trim();
-      if (phone !== voter.phone) updateData.phone = phone;
+      if (phone !== voter.phone) {
+        updateData.phone = phone;
+      }
 
       const address = data.address?.trim();
-      if (address !== voter.address) updateData.address = address;
+      if (address !== voter.address) {
+        updateData.address = address;
+      }
       
       const photoUrl = data.photoUrl;
-      if (photoUrl !== voter.photoUrl) updateData.photoUrl = photoUrl;
+      if (photoUrl !== voter.photoUrl) {
+        updateData.photoUrl = photoUrl;
+      }
     } else {
       // If user cannot see contact info, they can only ADD it if it's currently empty
       if (!voter.epicId && data.epicId) updateData.epicId = data.epicId.trim();
@@ -110,9 +128,13 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       if (!voter.photoUrl && data.photoUrl) updateData.photoUrl = data.photoUrl;
     }
 
+    // Clean up undefined values before sending to Firestore, as it causes errors
+    const cleanedUpdateData = Object.fromEntries(
+      Object.entries(updateData).filter(([_, v]) => v !== undefined)
+    );
 
-    if (Object.keys(updateData).length > 0) {
-      updateDocumentNonBlocking(voterRef, updateData);
+    if (Object.keys(cleanedUpdateData).length > 0) {
+      updateDocumentNonBlocking(voterRef, cleanedUpdateData);
       toast({
         title: 'Voter Updated',
         description: `${voter.name}'s information has been updated.`,
@@ -171,7 +193,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <Textarea id="notes" {...form.register('notes')} />
           </div>
           
-          {(canSeeAndEditContactInfo || !voter.photoUrl) && (
+          {canAddPhoto && (
             <>
               <div className="grid gap-2">
                 <Label htmlFor="photo">Photo</Label>
@@ -187,11 +209,11 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
 
            <div className="grid gap-2">
             <Label htmlFor="pollingStationName">Polling Station</Label>
-            <Input id="pollingStationName" {...form.register('pollingStationName')} />
+            <Input id="pollingStationName" {...form.register('pollingStationName')} disabled={!isPrivilegedUser} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="pollingStationAddress">Station Address</Label>
-            <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} />
+            <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} disabled={!isPrivilegedUser} />
           </div>
           <DialogFooter className="mt-4">
             <Button type="submit">Save changes</Button>
