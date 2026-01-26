@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'VoteLink - Voter Management',
+  title: 'KLN campaign - Voter Management',
   description: 'Manage voter directories and campaign assignments efficiently.',
   manifest: '/manifest.json'
 };

@@ -23,7 +23,7 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    const deviceIdKey = 'votelink-deviceId';
+    const deviceIdKey = 'kln-campaign-deviceId';
     let localDeviceId = localStorage.getItem(deviceIdKey);
     if (!localDeviceId) {
         localDeviceId = crypto.randomUUID();
