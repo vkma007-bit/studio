@@ -118,6 +118,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
         const voterValue = voter[field as keyof Voter] || '';
         
         let canUpdate = false;
+        
+        const valueToCompare = typeof formValue === 'string' ? formValue.trim() : formValue;
 
         switch (field) {
             case 'pollingStationName':
@@ -126,17 +128,17 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                 canUpdate = isPrivilegedUser;
                 break;
             case 'phone':
-            case 'address':
             case 'photoUrl':
                 canUpdate = !voterValue || canSeeAndEditContactInfo;
+                break;
+            case 'address':
+                canUpdate = !voterValue || isPrivilegedUser;
                 break;
             case 'notes':
                 canUpdate = true;
                 break;
         }
         
-        const valueToCompare = typeof formValue === 'string' ? formValue.trim() : formValue;
-
         if (canUpdate && valueToCompare !== voterValue) {
             updateData[field] = valueToCompare;
             hasChanges = true;
@@ -192,7 +194,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             </div>
           )}
           
-          {(canSeeAndEditContactInfo || !voter.address) && (
+          {(isPrivilegedUser || !voter.address) && (
             <div className="grid gap-2">
               <Label htmlFor="address">Address</Label>
               <Textarea id="address" {...form.register('address')} />
