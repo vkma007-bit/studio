@@ -1,0 +1,305 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Progress } from '@/components/ui/progress';
+import { ArrowLeft, ArrowRight, FileUp, Info, UploadCloud } from 'lucide-react';
+import Papa from 'papaparse';
+import { Voter } from '@/lib/types';
+import { useAuthRole } from '@/hooks/use-auth-role';
+import { useRouter } from 'next/navigation';
+
+type CSVRow = { [key: string]: string };
+
+const VOTER_FIELDS: (keyof Omit<Voter, 'id' | 'status'>)[] = [
+  'partNo', 'serialNo', 'epicId', 'name', 'fatherName', 'gender', 'age', 'address', 'phone', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId'
+];
+
+const REQUIRED_FIELDS: (keyof Voter)[] = ['partNo', 'serialNo', 'name', 'fatherName', 'gender', 'age'];
+
+export default function BulkUploadPage() {
+  const { role, isRoleLoading } = useAuthRole();
+  const router = useRouter();
+
+  const [step, setStep] = useState(1);
+  const [file, setFile] = useState<File | null>(null);
+  const [csvData, setCsvData] = useState<CSVRow[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<{ [key: string]: string }>({});
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [importSummary, setImportSummary] = useState<{ added: number; updated: number; skipped: number; errors: number } | null>(null);
+
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  
+  useEffect(() => {
+    if (!isRoleLoading && role !== 'admin') {
+      router.push('/my-voters');
+    }
+  }, [role, isRoleLoading, router]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      setFile(selectedFile);
+      setStep(1); // Reset to step 1 if file changes
+      setCsvData([]);
+      setHeaders([]);
+      setMapping({});
+      setImportSummary(null);
+      setProgress(0);
+      
+      Papa.parse(selectedFile, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          setHeaders(results.meta.fields || []);
+          setCsvData(results.data as CSVRow[]);
+          // Auto-map fields
+          const newMapping: { [key: string]: string } = {};
+          (results.meta.fields || []).forEach(header => {
+            const matchingField = VOTER_FIELDS.find(vf => vf.toLowerCase() === header.toLowerCase().replace(/\s/g, ''));
+            if (matchingField) {
+              newMapping[header] = matchingField;
+            }
+          });
+          setMapping(newMapping);
+          setStep(2);
+        },
+        error: (error: any) => {
+            toast({
+                variant: 'destructive',
+                title: 'Error parsing file',
+                description: error.message
+            });
+            setFile(null);
+        }
+      });
+    }
+  };
+
+  const handleMappingChange = (header: string, field: string) => {
+    setMapping(prev => ({ ...prev, [header]: field }));
+  };
+
+  const isMappingValid = useMemo(() => {
+    const mappedFields = Object.values(mapping);
+    return REQUIRED_FIELDS.every(rf => mappedFields.includes(rf));
+  }, [mapping]);
+
+  const handleImport = async () => {
+    if (!isMappingValid) {
+        toast({ variant: 'destructive', title: 'Invalid Mapping', description: 'Please map all required fields.' });
+        return;
+    }
+    
+    setIsProcessing(true);
+    setProgress(0);
+    setImportSummary(null);
+    setStep(3);
+
+    let summary = { added: 0, updated: 0, skipped: 0, errors: 0 };
+    const batchSize = 500;
+    const totalRows = csvData.length;
+
+    for (let i = 0; i < totalRows; i += batchSize) {
+        const batch = writeBatch(firestore);
+        const chunk = csvData.slice(i, i + batchSize);
+
+        for (const row of chunk) {
+            try {
+                const mappedData: Partial<Voter> = {};
+                for (const header in mapping) {
+                    if (mapping[header] && row[header]) {
+                        const field = mapping[header] as keyof Voter;
+                        if (field === 'age') {
+                            (mappedData as any)[field] = parseInt(row[header], 10);
+                        } else {
+                            (mappedData as any)[field] = row[header];
+                        }
+                    }
+                }
+                
+                if (!mappedData.partNo || !mappedData.serialNo) {
+                    summary.skipped++;
+                    continue;
+                }
+
+                const votersRef = collection(firestore, 'voters');
+                const q = query(votersRef, where('partNo', '==', mappedData.partNo), where('serialNo', '==', mappedData.serialNo));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    // Add new voter
+                    const newVoterRef = doc(votersRef);
+                    batch.set(newVoterRef, {
+                        ...mappedData,
+                        id: newVoterRef.id,
+                        status: 'New',
+                    });
+                    summary.added++;
+                } else {
+                    // Update existing voter (merge)
+                    const existingVoterRef = querySnapshot.docs[0].ref;
+                    batch.set(existingVoterRef, mappedData, { merge: true });
+                    summary.updated++;
+                }
+            } catch (e) {
+                console.error("Error processing row:", row, e);
+                summary.errors++;
+            }
+        }
+
+        try {
+            await batch.commit();
+        } catch (e) {
+            console.error("Error committing batch:", e);
+            summary.errors += chunk.length; // Assume whole chunk failed
+        }
+        
+        setProgress(Math.round(((i + chunk.length) / totalRows) * 100));
+    }
+
+    setImportSummary(summary);
+    setIsProcessing(false);
+    toast({ title: 'Import Complete', description: `Added: ${summary.added}, Updated: ${summary.updated}, Skipped: ${summary.skipped}, Errors: ${summary.errors}` });
+  };
+  
+  if (isRoleLoading || role !== 'admin') {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>
+  }
+
+  return (
+    <div className="container mx-auto p-4 md:p-8">
+        <Card className="max-w-4xl mx-auto">
+            <CardHeader>
+                <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                        <UploadCloud className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                        <CardTitle>Bulk Voter Upload</CardTitle>
+                        <CardDescription>Upload a CSV file to add or update voters in bulk.</CardDescription>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent>
+                {step === 1 && (
+                     <div className="text-center p-8 border-2 border-dashed rounded-lg">
+                        <label htmlFor="csv-upload" className="cursor-pointer">
+                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                <FileUp className="w-10 h-10" />
+                                <h3 className="text-lg font-medium text-foreground">{file ? file.name : 'Click to upload a file'}</h3>
+                                <p>or drag and drop a CSV file here</p>
+                            </div>
+                        </label>
+                        <Input id="csv-upload" type="file" accept=".csv" className="hidden" onChange={handleFileChange} />
+                         <Alert className="mt-6 text-left">
+                            <Info className="h-4 w-4" />
+                            <AlertTitle>Instructions</AlertTitle>
+                            <AlertDescription>
+                                <ul className="list-disc pl-5 space-y-1">
+                                    <li>Ensure your CSV file has a header row.</li>
+                                    <li>For best results, name your columns to match the voter fields (e.g., `partNo`, `serialNo`, `name`).</li>
+                                    <li>The system will try to auto-map matching column names.</li>
+                                    <li>Fields `partNo` and `serialNo` are used to identify voters. Rows without these will be skipped.</li>
+                                    <li>If a voter with the same `partNo` and `serialNo` exists, their data will be updated with the mapped fields from your file. Otherwise, a new voter will be created.</li>
+                                </ul>
+                            </AlertDescription>
+                        </Alert>
+                    </div>
+                )}
+                {step === 2 && (
+                    <div>
+                        <h3 className="text-lg font-semibold mb-2">Map CSV Columns to Voter Fields</h3>
+                        <p className="text-sm text-muted-foreground mb-4">Review the automatic mapping and make any necessary corrections. All required fields (*) must be mapped.</p>
+                        <div className="max-h-[50vh] overflow-y-auto border rounded-md">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>CSV Header</TableHead>
+                                        <TableHead>Voter Field</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {headers.map(header => (
+                                        <TableRow key={header}>
+                                            <TableCell className="font-medium">{header}</TableCell>
+                                            <TableCell>
+                                                <Select value={mapping[header] || ''} onValueChange={(value) => handleMappingChange(header, value)}>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="-- Skip this column --" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="">-- Skip --</SelectItem>
+                                                        {VOTER_FIELDS.map(field => (
+                                                            <SelectItem key={field} value={field}>
+                                                                {field} {REQUIRED_FIELDS.includes(field as keyof Voter) && '*'}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                         <div className="flex justify-between items-center mt-6">
+                            <Button variant="outline" onClick={() => { setFile(null); setStep(1); }}><ArrowLeft className="mr-2" /> Back</Button>
+                            <Button onClick={handleImport} disabled={!isMappingValid || isProcessing}>
+                                {isProcessing ? 'Processing...' : 'Review & Import'}
+                                {!isProcessing && <ArrowRight className="ml-2" />}
+                            </Button>
+                        </div>
+                        {!isMappingValid && <p className="text-sm text-destructive mt-2 text-right">Please map all required fields: {REQUIRED_FIELDS.join(', ')}.</p>}
+                    </div>
+                )}
+                {step === 3 && (
+                     <div>
+                        <h3 className="text-lg font-semibold mb-2">Import Processing...</h3>
+                        <Progress value={progress} className="w-full mb-4" />
+                        <p className="text-sm text-muted-foreground text-center">{isProcessing ? `${progress}% complete` : "Import Complete!"}</p>
+
+                        {importSummary && (
+                            <div className="mt-6">
+                                <h3 className="text-lg font-semibold mb-2">Import Summary</h3>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                    <Card>
+                                        <CardHeader><CardTitle>{importSummary.added}</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">Voters Added</p></CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle>{importSummary.updated}</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">Voters Updated</p></CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle>{importSummary.skipped}</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">Rows Skipped</p></CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader><CardTitle>{importSummary.errors}</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">Errors</p></CardContent>
+                                    </Card>
+                                </div>
+                                <div className="mt-6 flex justify-center">
+                                     <Button onClick={() => { setFile(null); setStep(1); }}><UploadCloud className="mr-2" /> Upload Another File</Button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    </div>
+  );
+}

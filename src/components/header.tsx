@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database } from 'lucide-react';
+import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -64,6 +64,12 @@ export function Header() {
                   className="transition-colors hover:text-foreground/80 text-foreground/60"
                 >
                   My Voters
+                </Link>
+                <Link
+                  href="/admin/bulk-upload"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  Bulk Upload
                 </Link>
                 <Link
                   href="/admin/seed"
@@ -188,6 +194,12 @@ export function Header() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-upload">
+                      <UploadCloud className="mr-2 h-4 w-4" />
+                      Bulk Upload
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/seed">
                       <Database className="mr-2 h-4 w-4" />
