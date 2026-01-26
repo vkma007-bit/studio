@@ -25,6 +25,8 @@ const VOTER_FIELDS: (keyof Omit<Voter, 'id' | 'status'>)[] = [
 
 const REQUIRED_FIELDS: (keyof Voter)[] = ['partNo', 'serialNo', 'name', 'fatherName', 'gender', 'age'];
 
+const SKIP_COLUMN_VALUE = '--skip--';
+
 export default function BulkUploadPage() {
   const { role, isRoleLoading } = useAuthRole();
   const router = useRouter();
@@ -119,7 +121,7 @@ export default function BulkUploadPage() {
             try {
                 const mappedData: Partial<Voter> = {};
                 for (const header in mapping) {
-                    if (mapping[header] && row[header]) {
+                    if (mapping[header] && mapping[header] !== SKIP_COLUMN_VALUE && row[header]) {
                         const field = mapping[header] as keyof Voter;
                         if (field === 'age') {
                             (mappedData as any)[field] = parseInt(row[header], 10);
@@ -243,7 +245,7 @@ export default function BulkUploadPage() {
                                                         <SelectValue placeholder="-- Skip this column --" />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="">-- Skip --</SelectItem>
+                                                        <SelectItem value={SKIP_COLUMN_VALUE}>-- Skip --</SelectItem>
                                                         {VOTER_FIELDS.map(field => (
                                                             <SelectItem key={field} value={field}>
                                                                 {field} {REQUIRED_FIELDS.includes(field as keyof Voter) && '*'}
