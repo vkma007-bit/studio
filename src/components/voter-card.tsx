@@ -30,6 +30,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   const canAssign = role === 'admin' || role === 'manager';
   const canEdit = !!user; // Any logged-in user can attempt to edit or identify.
   const isAssignedToMe = user && user.uid === voter.assignedAgentId;
+  const canSeeContactInfo = canAssign || isAssignedToMe;
 
   // Detailed controls are for the "My Voters" page or agent-specific page.
   const showDetailedControls = (variant === 'detailed' && (isAssignedToMe || canAssign));
@@ -108,7 +109,13 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
               </p>
             </div>
           )}
-          {variant === 'basic' && voter.address && canAssign && ( // only show address in directory if manager/admin
+          {variant === 'basic' && voter.phone && canSeeContactInfo && (
+             <div className="flex items-start gap-3">
+                <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                <p className="text-muted-foreground">{voter.phone}</p>
+            </div>
+          )}
+          {variant === 'basic' && voter.address && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.address}</p>
