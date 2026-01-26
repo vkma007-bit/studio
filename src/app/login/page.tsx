@@ -72,7 +72,8 @@ export default function LoginPage() {
           }
         } else {
           // First login on a device or account was unlocked.
-          const newDeviceId = crypto.randomUUID();
+          // A simple, browser-compatible way to generate a unique-ish ID.
+          const newDeviceId = Date.now().toString(36) + Math.random().toString(36).substring(2);
           localStorage.setItem('deviceId', newDeviceId);
           await updateDoc(agentRef, {
             deviceId: newDeviceId,
