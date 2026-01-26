@@ -62,8 +62,8 @@ service cloud.firestore {
           isUnchanged('epicId') &&
           isUnchanged('pollingStationName') &&
           isUnchanged('pollingStationAddress') &&
-          // Special check: if 'identifiedByAgentId' *is* changed, it must be set to the agent's own ID.
-          (isUnchanged('identifiedByAgentId') || request.resource.data.identifiedByAgentId == request.auth.uid)
+          // Special check: if 'identifiedByAgentId' *is* changed, it can either be set to the agent's own ID or be cleared (set to null).
+          (isUnchanged('identifiedByAgentId') || request.resource.data.identifiedByAgentId == request.auth.uid || request.resource.data.identifiedByAgentId == null)
         );
 
       allow delete: if isAdmin();
