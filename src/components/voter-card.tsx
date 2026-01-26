@@ -27,13 +27,13 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const isPrivileged = role === 'admin' || role === 'manager';
-  const isAssignedAgent = user && user.uid === voter.assignedAgentId;
-  const canEdit = isPrivileged || isAssignedAgent;
+  const canAssign = role === 'admin' || role === 'manager';
+  const canEdit = !!user; // Any logged-in user can attempt to edit or identify.
+  const isAssignedToMe = user && user.uid === voter.assignedAgentId;
 
-  const showDetailedControls = (variant === 'detailed' && canEdit);
-  const showDirectoryControls = (variant === 'basic' && isPrivileged);
-
+  // Detailed controls are for the "My Voters" page or agent-specific page.
+  const showDetailedControls = (variant === 'detailed' && (isAssignedToMe || canAssign));
+  
   const identifiedByAgent = voter.identifiedByAgentId ? agents.find(a => a.id === voter.identifiedByAgentId) : null;
 
   const handleIdentifyClick = () => {
@@ -108,7 +108,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
               </p>
             </div>
           )}
-          {variant === 'basic' && voter.address && isPrivileged && (
+          {variant === 'basic' && voter.address && canAssign && ( // only show address in directory if manager/admin
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.address}</p>
@@ -150,9 +150,18 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                   </div>
                 )}
             </div>
-            {showDirectoryControls && (
+            {canEdit && variant === 'basic' && (
               <div className='flex-shrink-0 flex gap-2'>
-                <AssignAgentDialog agents={agents} voter={voter} />
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={handleIdentifyClick}
+                    disabled={voter.status === 'Identified'}
+                    title="Mark as Identified"
+                >
+                    <UserCheck className="h-4 w-4" />
+                </Button>
+                {canAssign && <AssignAgentDialog agents={agents} voter={voter} />}
                 <VoterEditDialog voter={voter} role={role} />
               </div>
             )}
