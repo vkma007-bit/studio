@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PlusCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import Image from 'next/image';
+import imageCompression from 'browser-image-compression';
 
 const formSchema = z.object({
   partNo: z.string().min(1, 'Part No. is required'),
@@ -41,8 +42,6 @@ const formSchema = z.object({
 
 type VoterFormValues = z.infer<typeof formSchema>;
 
-const MAX_PHOTO_SIZE_BYTES = 750000; // Approx 750KB, allows for Base64 encoding overhead
-
 interface AddVoterDialogProps {
     agents: Agent[];
     currentUserRole: 'admin' | 'manager' | 'agent' | null;
@@ -51,6 +50,7 @@ interface AddVoterDialogProps {
 export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps) {
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -62,26 +62,35 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+
+    setIsCompressing(true);
+    const options = {
+      maxSizeMB: 0.5,
+      maxWidthOrHeight: 800,
+      useWebWorker: true,
+    };
+
+    try {
+      const compressedFile = await imageCompression(file, options);
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        if (result.length > MAX_PHOTO_SIZE_BYTES) {
-            toast({
-                variant: 'destructive',
-                title: 'Image Too Large',
-                description: 'Please use an image under 500KB. This image is too large to be saved in the database.',
-                duration: 5000,
-            });
-            form.setValue('photoUrl', ''); // Clear the value from the form
-            e.target.value = ''; // Clear the file input so user can re-select
-            return;
-        }
-        form.setValue('photoUrl', result);
+        form.setValue('photoUrl', reader.result as string);
+        setIsCompressing(false);
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(compressedFile);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error compressing image',
+        description: 'Please try selecting a different image.',
+      });
+      setIsCompressing(false);
+      form.setValue('photoUrl', '');
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -211,8 +220,8 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           </div>
 
           <div>
-            <Label htmlFor="photo">Photo (under 500KB)</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
+            <Label htmlFor="photo">Photo {isCompressing ? '(Compressing...)' : ''}</Label>
+            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={isCompressing} />
           </div>
           {form.watch('photoUrl') && (
             <div className="flex justify-center">
@@ -238,7 +247,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           )}
 
           <DialogFooter className='mt-4'>
-            <Button type="submit" disabled={isLoading}>{isLoading ? 'Adding...' : 'Add Voter'}</Button>
+            <Button type="submit" disabled={isLoading || isCompressing}>{isLoading ? 'Adding...' : isCompressing ? 'Processing Image...' : 'Add Voter'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

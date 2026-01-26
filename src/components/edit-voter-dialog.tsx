@@ -24,6 +24,7 @@ import { Textarea } from './ui/textarea';
 import { Pencil } from 'lucide-react';
 import Image from 'next/image';
 import { useAuthRole } from '@/hooks/use-auth-role';
+import imageCompression from 'browser-image-compression';
 
 const formSchema = z.object({
   epicId: z.string().optional(),
@@ -37,14 +38,13 @@ const formSchema = z.object({
 
 type VoterEditFormValues = z.infer<typeof formSchema>;
 
-const MAX_PHOTO_SIZE_BYTES = 750000; // Approx 750KB, allows for Base64 encoding overhead
-
 interface VoterEditDialogProps {
   voter: Voter;
 }
 
 export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const [open, setOpen] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
   const { user, role } = useAuthRole();
@@ -52,8 +52,10 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const isAssignedToMe = user?.uid === voter.assignedAgentId;
   const isPrivilegedUser = role === 'admin' || role === 'manager';
   const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
-  const canSeePhoto = canSeeAndEditContactInfo;
-  const canAddPhoto = !voter.photoUrl || canSeeAndEditContactInfo;
+  
+  const canSeePhoto = canSeeAndEditContactInfo || !voter.photoUrl;
+  const canAddPhoto = canSeeAndEditContactInfo || !voter.photoUrl;
+
 
   const form = useForm<VoterEditFormValues>({
     resolver: zodResolver(formSchema),
@@ -68,26 +70,36 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+
+    setIsCompressing(true);
+
+    const options = {
+      maxSizeMB: 0.5,
+      maxWidthOrHeight: 800,
+      useWebWorker: true,
+    };
+
+    try {
+      const compressedFile = await imageCompression(file, options);
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        if (result.length > MAX_PHOTO_SIZE_BYTES) {
-            toast({
-                variant: 'destructive',
-                title: 'Image Too Large',
-                description: 'Please use an image under 500KB. This image is too large to be saved in the database.',
-                duration: 5000,
-            });
-            form.setValue('photoUrl', voter.photoUrl || ''); // Revert to original photo
-            e.target.value = ''; // Clear the file input so user can re-select
-            return;
-        }
-        form.setValue('photoUrl', result);
+        form.setValue('photoUrl', reader.result as string);
+        setIsCompressing(false);
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(compressedFile);
+    } catch (error) {
+      console.error('Image compression error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error compressing image',
+        description: 'There was a problem processing your image. Please try another one.',
+      });
+      setIsCompressing(false);
+      form.setValue('photoUrl', voter.photoUrl || '');
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -95,7 +107,6 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     const voterRef = doc(firestore, 'voters', voter.id);
     const updateData: { [key: string]: any } = {};
 
-    // Create a list of fields to check for changes.
     const fields: (keyof VoterEditFormValues)[] = [
         'epicId', 'phone', 'address', 'photoUrl', 
         'pollingStationName', 'pollingStationAddress', 'notes'
@@ -103,12 +114,11 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
     
     let hasChanges = false;
     for (const field of fields) {
-        const formValue = data[field]?.trim();
+        const formValue = data[field];
         const voterValue = voter[field as keyof Voter] || '';
         
         let canUpdate = false;
 
-        // Permissions logic
         switch (field) {
             case 'pollingStationName':
             case 'pollingStationAddress':
@@ -118,16 +128,17 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             case 'phone':
             case 'address':
             case 'photoUrl':
-                // Anyone can add if empty, only privileged/assigned can edit
                 canUpdate = !voterValue || canSeeAndEditContactInfo;
                 break;
             case 'notes':
-                canUpdate = true; // Everyone can update notes
+                canUpdate = true;
                 break;
         }
+        
+        const valueToCompare = typeof formValue === 'string' ? formValue.trim() : formValue;
 
-        if (canUpdate && formValue !== voterValue) {
-            updateData[field] = formValue;
+        if (canUpdate && valueToCompare !== voterValue) {
+            updateData[field] = valueToCompare;
             hasChanges = true;
         }
     }
@@ -196,8 +207,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
           {canAddPhoto && (
             <>
               <div className="grid gap-2">
-                <Label htmlFor="photo">Photo (under 500KB)</Label>
-                <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
+                <Label htmlFor="photo">Photo {isCompressing ? '(Compressing...)' : ''}</Label>
+                <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={isCompressing} />
               </div>
               {form.watch('photoUrl') && canSeePhoto && (
                 <div className="flex justify-center">
@@ -215,8 +226,13 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <Label htmlFor="pollingStationAddress">Station Address</Label>
             <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} disabled={!isPrivilegedUser} />
           </div>
+          {!isPrivilegedUser && (
+              <p className="text-xs text-muted-foreground -mt-2">
+                  Polling station information can only be edited by an Admin or Manager.
+              </p>
+          )}
           <DialogFooter className="mt-4">
-            <Button type="submit">Save changes</Button>
+            <Button type="submit" disabled={isCompressing}>{isCompressing ? 'Processing Image...' : 'Save changes'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
