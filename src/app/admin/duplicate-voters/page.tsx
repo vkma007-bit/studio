@@ -32,15 +32,17 @@ export default function DuplicateVotersPage() {
 
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const allowedRoles = ['admin', 'superadmin'];
+
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || role !== 'superadmin') return null;
+    if (!firestore || !role || !allowedRoles.includes(role)) return null;
     return query(collection(firestore, 'voters'));
   }, [firestore, role]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   useEffect(() => {
-    if (!isRoleLoading && role !== 'superadmin') {
+    if (!isRoleLoading && (!role || !allowedRoles.includes(role))) {
       router.push('/my-voters');
     }
   }, [role, isRoleLoading, router]);
@@ -98,7 +100,7 @@ export default function DuplicateVotersPage() {
   }, [voters]);
   
   const handleDeleteDuplicates = async () => {
-    if (!firestore || samePartDuplicates.length === 0) return;
+    if (!firestore || samePartDuplicates.length === 0 || role !== 'superadmin') return;
 
     setIsDeleting(true);
     const batch = writeBatch(firestore);
@@ -137,7 +139,7 @@ export default function DuplicateVotersPage() {
     return <div className="flex items-center justify-center h-screen">Loading Duplicate Records...</div>;
   }
   
-  if (role !== 'superadmin') {
+  if (!role || !allowedRoles.includes(role)) {
      return <div className="flex items-center justify-center h-screen">Access Denied.</div>;
   }
 
@@ -153,11 +155,11 @@ export default function DuplicateVotersPage() {
               <div>
                 <CardTitle>Same-Part Duplicates</CardTitle>
                 <CardDescription>
-                  Voters with the same Voter ID within the same Part No. This is a likely data error and these duplicates should be removed.
+                  Voters with the same Voter ID within the same Part No. This is a likely data error. Superadmins can remove these duplicates.
                 </CardDescription>
               </div>
             </div>
-            {samePartDuplicates.length > 0 && (
+            {role === 'superadmin' && samePartDuplicates.length > 0 && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" disabled={isDeleting}>

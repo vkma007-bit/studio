@@ -20,6 +20,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+
 
 type CSVRow = { [key: string]: string };
 
@@ -44,7 +46,11 @@ export default function BulkUploadPage() {
   const [isFreshImport, setIsFreshImport] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [importSummary, setImportSummary] = useState<{ added: number; updated: number; skipped: number; errors: number } | null>(null);
+  const [importSummary, setImportSummary] = useState<{ added: number; updated: number; skipped: number; errors: number; deleted: number; } | null>(null);
+
+  const [truncateData, setTruncateData] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [isTruncating, setIsTruncating] = useState(false);
 
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -116,7 +122,16 @@ export default function BulkUploadPage() {
     return REQUIRED_FIELDS.every(rf => mappedFields.includes(rf));
   }, [mapping]);
 
+  const handleInitiateImport = () => {
+    if (isFreshImport && truncateData) {
+        setShowConfirmDialog(true);
+    } else {
+        handleImport();
+    }
+  };
+
   const handleImport = async () => {
+    setShowConfirmDialog(false);
     if (!isMappingValid) {
         toast({ variant: 'destructive', title: 'Invalid Mapping', description: 'Please map all required fields.' });
         return;
@@ -127,7 +142,32 @@ export default function BulkUploadPage() {
     setImportSummary(null);
     setStep(3);
 
-    let summary = { added: 0, updated: 0, skipped: 0, errors: 0 };
+    let summary = { added: 0, updated: 0, skipped: 0, errors: 0, deleted: 0 };
+    
+    if (isFreshImport && truncateData) {
+        setIsTruncating(true);
+        const votersRef = collection(firestore, 'voters');
+        const q = query(votersRef);
+        const querySnapshot = await getDocs(q);
+        const totalDocsToDelete = querySnapshot.size;
+
+        if (totalDocsToDelete > 0) {
+            const batchSize = 500;
+            let deletedCount = 0;
+            for (let i = 0; i < querySnapshot.docs.length; i += batchSize) {
+                const batch = writeBatch(firestore);
+                const chunk = querySnapshot.docs.slice(i, i + batchSize);
+                chunk.forEach(doc => batch.delete(doc.ref));
+                await batch.commit();
+                deletedCount += chunk.length;
+                setProgress(Math.round((deletedCount / totalDocsToDelete) * 100));
+            }
+            summary.deleted = deletedCount;
+        }
+        setIsTruncating(false);
+    }
+
+    setProgress(0);
     const batchSize = 500;
     const totalRows = csvData.length;
 
@@ -172,7 +212,6 @@ export default function BulkUploadPage() {
                     const querySnapshot = await getDocs(q);
 
                     if (querySnapshot.empty) {
-                        // Add new voter
                         const newVoterRef = doc(votersRef);
                         batch.set(newVoterRef, {
                             ...mappedData,
@@ -181,7 +220,6 @@ export default function BulkUploadPage() {
                         });
                         summary.added++;
                     } else {
-                        // Update existing voter
                         const existingVoterDoc = querySnapshot.docs[0];
                         const existingVoterData = existingVoterDoc.data() as Voter;
                         const existingVoterRef = existingVoterDoc.ref;
@@ -213,15 +251,15 @@ export default function BulkUploadPage() {
             await batch.commit();
         } catch (e) {
             console.error("Error committing batch:", e);
-            summary.errors += chunk.length; // Assume whole chunk failed
+            summary.errors += chunk.length;
         }
         
         setProgress(Math.round(((i + chunk.length) / totalRows) * 100));
     }
 
     setImportSummary(summary);
+    toast({ title: 'Import Complete', description: `Deleted: ${summary.deleted}, Added: ${summary.added}, Updated: ${summary.updated}, Skipped: ${summary.skipped}, Errors: ${summary.errors}` });
     setIsProcessing(false);
-    toast({ title: 'Import Complete', description: `Added: ${summary.added}, Updated: ${summary.updated}, Skipped: ${summary.skipped}, Errors: ${summary.errors}` });
   };
   
   if (isRoleLoading || role !== 'superadmin') {
@@ -230,6 +268,21 @@ export default function BulkUploadPage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
+        <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will permanently delete ALL existing voter records from the database before importing the new file. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleImport} className='bg-destructive hover:bg-destructive/90'>Yes, Delete & Import</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
         <Card className="max-w-4xl mx-auto">
             <CardHeader>
                 <div className="flex items-center gap-3">
@@ -309,21 +362,36 @@ export default function BulkUploadPage() {
                         </div>
                         
                         <div className="mt-6 p-4 border-l-4 border-accent bg-accent/10 rounded-r-lg">
-                            <h3 className="text-lg font-semibold mb-2 text-accent-foreground/80">Import Mode</h3>
-                            <div className="flex items-center gap-3">
-                                <Switch
-                                    id="fresh-import-switch"
-                                    checked={isFreshImport}
-                                    onCheckedChange={setIsFreshImport}
-                                />
-                                <Label htmlFor="fresh-import-switch" className="font-semibold cursor-pointer">
-                                    Enable Fresh Import Mode (Faster)
-                                </Label>
+                            <div className='flex flex-col gap-4'>
+                                <h3 className="text-lg font-semibold text-accent-foreground/80">Import Mode</h3>
+                                <div className="flex items-center gap-3">
+                                    <Switch
+                                        id="fresh-import-switch"
+                                        checked={isFreshImport}
+                                        onCheckedChange={setIsFreshImport}
+                                    />
+                                    <Label htmlFor="fresh-import-switch" className="font-semibold cursor-pointer">
+                                        Enable Fresh Import Mode (Faster)
+                                    </Label>
+                                </div>
+                                <p className="text-sm text-muted-foreground mt-2">
+                                    Use this for your initial large upload. It skips checking for duplicates, making it much faster.
+                                    <span className="font-semibold"> Only use this for the first import into an empty collection.</span>
+                                </p>
+                                {isFreshImport && (
+                                    <div className="mt-2 pt-4 border-t border-accent/20">
+                                        <div className="flex items-center gap-3">
+                                            <Checkbox id="truncate-checkbox" className="border-destructive" checked={truncateData} onCheckedChange={(checked) => setTruncateData(!!checked)} />
+                                            <Label htmlFor="truncate-checkbox" className="font-semibold text-destructive cursor-pointer">
+                                                Delete ALL existing voters before import
+                                            </Label>
+                                        </div>
+                                        <p className="text-sm text-destructive/80 mt-2 pl-8">
+                                            <strong>Warning:</strong> This action is irreversible. It will permanently clear the entire voters collection.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
-                            <p className="text-sm text-muted-foreground mt-2">
-                                Use this for your initial large upload. It skips checking for duplicates, making it much faster.
-                                <span className="font-semibold"> Only use this for the first import into an empty collection.</span>
-                            </p>
                         </div>
 
                         <div className={cn("mt-6", isFreshImport && "opacity-50 pointer-events-none")}>
@@ -346,7 +414,7 @@ export default function BulkUploadPage() {
 
                          <div className="flex justify-between items-center mt-6">
                             <Button variant="outline" onClick={() => { setFile(null); setStep(1); }}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
-                            <Button onClick={handleImport} disabled={!isMappingValid || isProcessing}>
+                            <Button onClick={handleInitiateImport} disabled={!isMappingValid || isProcessing}>
                                 {isProcessing ? 'Processing...' : 'Review & Import'}
                                 {!isProcessing && <ArrowRight className="ml-2 h-4 w-4" />}
                             </Button>
@@ -358,23 +426,29 @@ export default function BulkUploadPage() {
                      <div>
                         <h3 className="text-lg font-semibold mb-2">Import Processing...</h3>
                         <Progress value={progress} className="w-full mb-4" />
-                        <p className="text-sm text-muted-foreground text-center">{isProcessing ? `${progress}% complete` : "Import Complete!"}</p>
-
+                        <p className="text-sm text-muted-foreground text-center">
+                            {isProcessing ? (isTruncating ? `Deleting existing data... ${progress}%` : `Importing new data... ${progress}%`) : "Import Complete!"}
+                        </p>
+                        
                         {importSummary && (
                             <div className="mt-6">
                                 <h3 className="text-lg font-semibold mb-2">Import Summary</h3>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
+                                    <Card>
+                                        <CardHeader><CardTitle>{importSummary.deleted}</CardTitle></CardHeader>
+                                        <CardContent><p className="text-sm text-muted-foreground">Deleted</p></CardContent>
+                                    </Card>
                                     <Card>
                                         <CardHeader><CardTitle>{importSummary.added}</CardTitle></CardHeader>
-                                        <CardContent><p className="text-sm text-muted-foreground">Voters Added</p></CardContent>
+                                        <CardContent><p className="text-sm text-muted-foreground">Added</p></CardContent>
                                     </Card>
                                      <Card>
                                         <CardHeader><CardTitle>{importSummary.updated}</CardTitle></CardHeader>
-                                        <CardContent><p className="text-sm text-muted-foreground">Voters Updated</p></CardContent>
+                                        <CardContent><p className="text-sm text-muted-foreground">Updated</p></CardContent>
                                     </Card>
                                      <Card>
                                         <CardHeader><CardTitle>{importSummary.skipped}</CardTitle></CardHeader>
-                                        <CardContent><p className="text-sm text-muted-foreground">Rows Skipped</p></CardContent>
+                                        <CardContent><p className="text-sm text-muted-foreground">Skipped</p></CardContent>
                                     </Card>
                                      <Card>
                                         <CardHeader><CardTitle>{importSummary.errors}</CardTitle></CardHeader>
@@ -393,5 +467,3 @@ export default function BulkUploadPage() {
     </div>
   );
 }
-
-    
