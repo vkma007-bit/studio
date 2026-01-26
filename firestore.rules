@@ -2,9 +2,8 @@
  * Core Philosophy:
  * This ruleset implements a role-based access control (RBAC) model with three primary roles: Admin, Manager, and Agent.
  * Admins have full read and write access to all data.
- * Managers have full read access and can update specific voter fields ('status', 'phone', 'address', etc.) for any voter.
- * Agents have restricted access. They can read the voters specifically assigned to them and can ONLY update the 'status' and contact details of those voters.
- * Any signed-in user can update certain contact fields (phone, address, photo) IF AND ONLY IF those fields are currently empty.
+ * Managers have broad read and write access, but cannot overwrite existing phone numbers.
+ * Agents have restricted access. They can read voters assigned to them and update status, notes, and empty contact fields.
  * Unauthenticated users are denied all access.
  *
  * Data Structure:
@@ -45,19 +44,13 @@ service cloud.firestore {
         // Managers have broad permissions, with a restriction on overwriting phone numbers.
         (
           isManager() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'assignedAgentId', 'epicId', 'notes', 'identifiedByAgentId']) &&
           (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
         ) ||
-        // Assigned agents can update status and contact info, but not overwrite phone.
+        // Assigned agents can update status, notes, identifiedBy and empty contact fields.
         (
           isSignedIn() && resource.data.assignedAgentId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'notes']) &&
-          (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == ''))
-        ) ||
-        // Any signed-in user can fill empty contact fields and update notes.
-        (
-          isSignedIn() &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'address', 'photoUrl', 'notes']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'phone', 'address', 'photoUrl', 'pollingStationName', 'pollingStationAddress', 'notes', 'identifiedByAgentId']) &&
           (!('phone' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.phone == null || resource.data.phone == '')) &&
           (!('address' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.address == null || resource.data.address == '')) &&
           (!('photoUrl' in request.resource.data.diff(resource.data).affectedKeys()) || (resource.data.photoUrl == null || resource.data.photoUrl == ''))

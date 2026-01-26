@@ -27,6 +27,7 @@ export type Voter = {
   pollingStationName?: string;
   pollingStationAddress?: string;
   notes?: string;
+  identifiedByAgentId?: string;
 };
 
 export type Agent = {

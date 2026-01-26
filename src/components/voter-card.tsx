@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint } from 'lucide-react';
+import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint, UserCheck } from 'lucide-react';
 import type { Agent, Voter } from '@/lib/types';
 import { StatusUpdater } from './status-updater';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,11 @@ import { VoterEditDialog } from './edit-voter-dialog';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { AssignAgentDialog } from './assign-agent-dialog';
+import { Button } from './ui/button';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
 
 type VoterCardProps = {
   voter: Voter;
@@ -19,6 +24,8 @@ type VoterCardProps = {
 
 export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps) {
   const { role, user } = useAuthRole();
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
   const isPrivileged = role === 'admin' || role === 'manager';
   const isAssignedAgent = user && user.uid === voter.assignedAgentId;
@@ -26,6 +33,20 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
 
   const showDetailedControls = (variant === 'detailed' && canEdit);
   const showDirectoryControls = (variant === 'basic' && isPrivileged);
+
+  const identifiedByAgent = voter.identifiedByAgentId ? agents.find(a => a.id === voter.identifiedByAgentId) : null;
+
+  const handleIdentifyClick = () => {
+    if (!user) return;
+    updateDocumentNonBlocking(doc(firestore, 'voters', voter.id), {
+      status: 'Identified',
+      identifiedByAgentId: user.uid,
+    });
+    toast({
+      title: 'Voter Identified',
+      description: `${voter.name} is now marked as Identified.`,
+    });
+  };
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -40,6 +61,12 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
         <div className="w-full overflow-hidden">
           <CardTitle className="font-headline text-lg truncate">{voter.name}</CardTitle>
           <p className="text-sm text-muted-foreground truncate">s/o {voter.fatherName}</p>
+           {identifiedByAgent && (
+            <div className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 mt-1">
+              <UserCheck className="h-3 w-3" />
+              <span>Identified by {identifiedByAgent.name}</span>
+            </div>
+          )}
           <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-4 gap-y-1 mt-2">
             <div className="flex items-center gap-1.5">
               <Hash className="h-3 w-3" />
@@ -96,16 +123,31 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             <div className="flex-grow">
               <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
             </div>
+             <Button
+                variant="outline"
+                size="icon"
+                onClick={handleIdentifyClick}
+                disabled={voter.status === 'Identified'}
+                title="Mark as Identified"
+            >
+                <UserCheck className="h-4 w-4" />
+            </Button>
             <VoterEditDialog voter={voter} role={role} />
           </div>
         </div>
       ) : (
          <div className="p-4 pt-0 mt-auto flex justify-between items-center gap-2">
-            <div className='flex-grow'>
+            <div className='flex-grow flex flex-col items-start gap-1'>
                 {agentName ? (
                     <Badge variant="secondary" className="truncate">Assigned to {agentName}</Badge>
                 ) : (
                     voter.assignedAgentId ? <Badge variant="secondary">Assigned</Badge> : <Badge variant="outline">Unassigned</Badge>
+                )}
+                 {identifiedByAgent && (
+                  <div className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400">
+                    <UserCheck className="h-3 w-3" />
+                    <span className='truncate'>Identified by {identifiedByAgent.name}</span>
+                  </div>
                 )}
             </div>
             {showDirectoryControls && (

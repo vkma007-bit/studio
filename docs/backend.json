@@ -80,6 +80,10 @@
         "notes": {
           "type": "string",
           "description": "General notes about the voter."
+        },
+        "identifiedByAgentId": {
+          "type": "string",
+          "description": "The ID of the agent who identified this voter."
         }
       },
       "required": [
