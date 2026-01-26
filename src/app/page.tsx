@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Users } from 'lucide-react';
+import { ShieldAlert, Users, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 
@@ -89,6 +89,37 @@ export default function HomePage() {
     
     return [unassignedStat, ...statsByAgent];
   }, [agents, voters]);
+
+  const duplicateVoters = useMemo(() => {
+    if (!voters) return [];
+
+    const votersByEpicId: { [epicId: string]: Voter[] } = {};
+
+    // Group voters by non-empty epicId
+    voters.forEach(voter => {
+      if (voter.epicId && voter.epicId.trim() !== '') {
+        if (!votersByEpicId[voter.epicId]) {
+          votersByEpicId[voter.epicId] = [];
+        }
+        votersByEpicId[voter.epicId].push(voter);
+      }
+    });
+
+    const duplicates: { epicId: string; voters: Voter[] }[] = [];
+
+    // Filter for groups with more than one unique partNo
+    for (const epicId in votersByEpicId) {
+      const group = votersByEpicId[epicId];
+      if (group.length > 1) {
+        const partNos = new Set(group.map(v => v.partNo));
+        if (partNos.size > 1) {
+          duplicates.push({ epicId, voters: group });
+        }
+      }
+    }
+
+    return duplicates;
+  }, [voters]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -205,6 +236,54 @@ export default function HomePage() {
         </CardContent>
       </Card>
       
+      {duplicateVoters.length > 0 && (
+        <Card className="mb-8 border-accent">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">
+                      <AlertCircle className="h-6 w-6 text-accent" />
+                  </div>
+                  <div>
+                      <CardTitle>Duplicate Records Detected</CardTitle>
+                      <CardDescription>
+                      The following voters appear in multiple parts based on their Voter ID (EPIC).
+                      </CardDescription>
+                  </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+                <Accordion type="multiple" className="w-full space-y-2">
+                    {duplicateVoters.map(({ epicId, voters }) => (
+                        <AccordionItem value={epicId} key={epicId} className="border rounded-lg px-4 bg-card-foreground/5">
+                            <AccordionTrigger>
+                                <div className="flex justify-between items-center w-full pr-4">
+                                    <div className='text-left'>
+                                        <p className="font-medium">{voters[0].name}</p>
+                                        <p className="text-sm font-mono text-muted-foreground">{epicId}</p>
+                                    </div>
+                                    <Badge variant="destructive">{voters.length} Records</Badge>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent>
+                               <div className="space-y-2 pt-2">
+                                 {voters.map(voter => (
+                                     <div key={voter.id} className="flex justify-between items-center p-2 rounded-md border text-sm">
+                                         <div>
+                                             <p><span className="font-semibold">Part No:</span> {voter.partNo}</p>
+                                             <p><span className="font-semibold">Serial No:</span> {voter.serialNo}</p>
+                                         </div>
+                                         <p className="text-muted-foreground truncate max-w-xs">{voter.address}</p>
+                                     </div>
+                                 ))}
+                               </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    ))}
+                </Accordion>
+            </CardContent>
+        </Card>
+      )}
+
       <Card className="mb-8">
         <CardHeader>
           <div className="flex items-center gap-3">
