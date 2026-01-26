@@ -4,7 +4,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent } from '@/lib/types';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -24,7 +24,7 @@ export default function DirectoryPage() {
   
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'voters'));
+    return query(collection(firestore, 'voters'), orderBy('partNo'));
   }, [firestore, user]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
