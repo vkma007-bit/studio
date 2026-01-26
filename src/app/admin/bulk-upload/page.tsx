@@ -16,6 +16,8 @@ import Papa from 'papaparse';
 import { Voter } from '@/lib/types';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { useRouter } from 'next/navigation';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 type CSVRow = { [key: string]: string };
 
@@ -36,6 +38,7 @@ export default function BulkUploadPage() {
   const [csvData, setCsvData] = useState<CSVRow[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<{ [key: string]: string }>({});
+  const [protectedFields, setProtectedFields] = useState<Set<string>>(new Set(['phone']));
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [importSummary, setImportSummary] = useState<{ added: number; updated: number; skipped: number; errors: number } | null>(null);
@@ -93,6 +96,18 @@ export default function BulkUploadPage() {
     setMapping(prev => ({ ...prev, [header]: field }));
   };
 
+  const handleProtectFieldChange = (field: string, checked: boolean) => {
+    setProtectedFields(prev => {
+        const newSet = new Set(prev);
+        if (checked) {
+            newSet.add(field);
+        } else {
+            newSet.delete(field);
+        }
+        return newSet;
+    });
+  };
+
   const isMappingValid = useMemo(() => {
     const mappedFields = Object.values(mapping);
     return REQUIRED_FIELDS.every(rf => mappedFields.includes(rf));
@@ -124,7 +139,10 @@ export default function BulkUploadPage() {
                     if (mapping[header] && mapping[header] !== SKIP_COLUMN_VALUE && row[header]) {
                         const field = mapping[header] as keyof Voter;
                         if (field === 'age') {
-                            (mappedData as any)[field] = parseInt(row[header], 10);
+                            const age = parseInt(row[header], 10);
+                            if (!isNaN(age)) {
+                                (mappedData as any)[field] = age;
+                            }
                         } else {
                             (mappedData as any)[field] = row[header];
                         }
@@ -150,9 +168,26 @@ export default function BulkUploadPage() {
                     });
                     summary.added++;
                 } else {
-                    // Update existing voter (merge)
-                    const existingVoterRef = querySnapshot.docs[0].ref;
-                    batch.set(existingVoterRef, mappedData, { merge: true });
+                    // Update existing voter
+                    const existingVoterDoc = querySnapshot.docs[0];
+                    const existingVoterData = existingVoterDoc.data() as Voter;
+                    const existingVoterRef = existingVoterDoc.ref;
+                    
+                    const updateData: Partial<Voter> = {};
+                    for (const key in mappedData) {
+                        const fieldKey = key as keyof Voter;
+                        const existingValue = existingVoterData[fieldKey];
+
+                        // If field is protected and a non-empty value exists, skip it.
+                        if (protectedFields.has(fieldKey) && (existingValue !== null && existingValue !== undefined && existingValue !== '')) {
+                            continue;
+                        }
+                        (updateData as any)[fieldKey] = (mappedData as any)[fieldKey];
+                    }
+
+                    if (Object.keys(updateData).length > 0) {
+                        batch.set(existingVoterRef, updateData, { merge: true });
+                    }
                     summary.updated++;
                 }
             } catch (e) {
@@ -227,7 +262,7 @@ export default function BulkUploadPage() {
                     <div>
                         <h3 className="text-lg font-semibold mb-2">Map CSV Columns to Voter Fields</h3>
                         <p className="text-sm text-muted-foreground mb-4">Review the automatic mapping and make any necessary corrections. All required fields (*) must be mapped.</p>
-                        <div className="max-h-[50vh] overflow-y-auto border rounded-md">
+                        <div className="max-h-[40vh] overflow-y-auto border rounded-md">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -259,11 +294,29 @@ export default function BulkUploadPage() {
                                 </TableBody>
                             </Table>
                         </div>
+
+                        <div className="mt-6">
+                            <h3 className="text-lg font-semibold mb-2">Protect Fields From Update</h3>
+                            <p className="text-sm text-muted-foreground mb-4">Select fields that should not be overwritten if they already contain data in the database. This only applies to updating existing records.</p>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-y-2 gap-x-4 p-4 border rounded-md">
+                                {VOTER_FIELDS.filter(f => f !== 'partNo' && f !== 'serialNo').map(field => (
+                                    <div key={`protect-${field}`} className="flex items-center gap-2">
+                                        <Checkbox
+                                            id={`protect-${field}`}
+                                            checked={protectedFields.has(field)}
+                                            onCheckedChange={(checked) => handleProtectFieldChange(field, !!checked)}
+                                        />
+                                        <Label htmlFor={`protect-${field}`} className="text-sm font-normal cursor-pointer">{field}</Label>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
                          <div className="flex justify-between items-center mt-6">
-                            <Button variant="outline" onClick={() => { setFile(null); setStep(1); }}><ArrowLeft className="mr-2" /> Back</Button>
+                            <Button variant="outline" onClick={() => { setFile(null); setStep(1); }}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
                             <Button onClick={handleImport} disabled={!isMappingValid || isProcessing}>
                                 {isProcessing ? 'Processing...' : 'Review & Import'}
-                                {!isProcessing && <ArrowRight className="ml-2" />}
+                                {!isProcessing && <ArrowRight className="ml-2 h-4 w-4" />}
                             </Button>
                         </div>
                         {!isMappingValid && <p className="text-sm text-destructive mt-2 text-right">Please map all required fields: {REQUIRED_FIELDS.join(', ')}.</p>}
@@ -297,7 +350,7 @@ export default function BulkUploadPage() {
                                     </Card>
                                 </div>
                                 <div className="mt-6 flex justify-center">
-                                     <Button onClick={() => { setFile(null); setStep(1); }}><UploadCloud className="mr-2" /> Upload Another File</Button>
+                                     <Button onClick={() => { setFile(null); setStep(1); }}><UploadCloud className="mr-2 h-4 w-4" /> Upload Another File</Button>
                                 </div>
                             </div>
                         )}
