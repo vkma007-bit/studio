@@ -8,15 +8,17 @@ import { Agent, Voter, VoterStatus } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, UserX, UserPlus, CheckCircle, PhoneOff, UserSearch } from 'lucide-react';
+import { Users, UserCheck, UserX, UserPlus, CheckCircle, PhoneOff, UserSearch, PhoneOutgoing } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
+
+type FilterType = VoterStatus | 'All' | 'Contacted';
 
 export default function MyVotersPage() {
   const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
-  const [filterStatus, setFilterStatus] = useState<VoterStatus | 'All'>('All');
+  const [filterStatus, setFilterStatus] = useState<FilterType>('All');
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -41,8 +43,12 @@ export default function MyVotersPage() {
 
   const stats = useMemo(() => {
     if (!voters) {
-      return { total: 0, supportive: 0, notSupportive: 0, 'new': 0, pollingCompleted: 0, identified: 0, notContacted: 0 };
+      return { total: 0, supportive: 0, notSupportive: 0, 'new': 0, pollingCompleted: 0, identified: 0, notContacted: 0, contacted: 0 };
     }
+    const contactedOnce = voters.filter(v => v.status === 'Contacted Once').length;
+    const contactedTwice = voters.filter(v => v.status === 'Contacted Twice').length;
+    const contactedThrice = voters.filter(v => v.status === 'Contacted Thrice').length;
+    
     return {
       total: voters.length,
       supportive: voters.filter(v => v.status === 'Supportive').length,
@@ -51,12 +57,20 @@ export default function MyVotersPage() {
       pollingCompleted: voters.filter(v => v.status === 'Polling Completed').length,
       identified: voters.filter(v => v.status === 'Identified').length,
       notContacted: voters.filter(v => v.status === 'Not Contacted').length,
+      contacted: contactedOnce + contactedTwice + contactedThrice,
     };
   }, [voters]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
     if (filterStatus === 'All') return voters;
+    if (filterStatus === 'Contacted') {
+        return voters.filter(voter => 
+            voter.status === 'Contacted Once' || 
+            voter.status === 'Contacted Twice' || 
+            voter.status === 'Contacted Thrice'
+        );
+    }
     return voters.filter(voter => voter.status === filterStatus);
   }, [voters, filterStatus]);
 
@@ -65,10 +79,11 @@ export default function MyVotersPage() {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
-  const statCards: {title: string; status: VoterStatus | 'All', count: number, Icon: React.ElementType}[] = [
+  const statCards: {title: string; status: FilterType, count: number, Icon: React.ElementType}[] = [
     { title: 'Total Assigned', status: 'All', count: stats.total, Icon: Users },
     { title: 'New', status: 'New', count: stats.new, Icon: UserPlus },
     { title: 'Not Contacted', status: 'Not Contacted', count: stats.notContacted, Icon: PhoneOff },
+    { title: 'Contacted', status: 'Contacted', count: stats.contacted, Icon: PhoneOutgoing },
     { title: 'Identified', status: 'Identified', count: stats.identified, Icon: UserSearch },
     { title: 'Supportive', status: 'Supportive', count: stats.supportive, Icon: UserCheck },
     { title: 'Not Supportive', status: 'Not Supportive', count: stats.notSupportive, Icon: UserX },
@@ -84,7 +99,7 @@ export default function MyVotersPage() {
         {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
       </div>
       
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 mb-8">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-4 xl:grid-cols-8 mb-8">
         {statCards.map(({title, status, count, Icon}) => (
           <Card
             key={title}
