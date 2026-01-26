@@ -247,7 +247,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
 
           <div>
             <Label htmlFor="photo">Photo {isCompressing ? '(Compressing...)' : ''}</Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={isCompressing} />
+            <Input id="photo" type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={isCompressing} />
           </div>
           {form.watch('photoUrl') && (
             <div className="flex justify-center">

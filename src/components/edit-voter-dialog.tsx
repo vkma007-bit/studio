@@ -208,7 +208,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <>
               <div className="grid gap-2">
                 <Label htmlFor="photo">Photo {isCompressing ? '(Compressing...)' : ''}</Label>
-                <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} disabled={isCompressing} />
+                <Input id="photo" type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={isCompressing} />
               </div>
               {form.watch('photoUrl') && canSeePhoto && (
                 <div className="flex justify-center">
