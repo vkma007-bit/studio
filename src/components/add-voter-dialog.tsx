@@ -133,7 +133,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="partNo">Part No.</Label>
               <Input id="partNo" {...form.register('partNo')} />
@@ -159,7 +159,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
             <Input id="fatherName" {...form.register('fatherName')} />
             {form.formState.errors.fatherName && <p className="text-destructive text-xs mt-1">{form.formState.errors.fatherName.message}</p>}
           </div>
-           <div className="grid grid-cols-2 gap-4">
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="age">Age</Label>
               <Input id="age" type="number" {...form.register('age')} />
