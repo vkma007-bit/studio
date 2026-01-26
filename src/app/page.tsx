@@ -15,6 +15,7 @@ import { Users, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
 const ITEMS_PER_PAGE = 12;
 
@@ -242,7 +243,7 @@ export default function HomePage() {
             <div>
                 <CardTitle>Agent Assignments & Status</CardTitle>
                 <CardDescription>
-                    Click an agent to filter the directory below. Click again to clear the filter.
+                    Click an agent's row to filter the directory below, or click 'View Voters' to see their specific list.
                 </CardDescription>
             </div>
           </div>
@@ -255,9 +256,16 @@ export default function HomePage() {
                   <AccordionTrigger>
                     <div className="flex justify-between items-center w-full pr-4">
                       <span className="font-medium">{stat.name}</span>
-                      <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
-                        {stat.totalVoters} Voters
-                      </Badge>
+                      <div className='flex items-center gap-4'>
+                        {stat.id !== 'unassigned' && (
+                            <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                                <Link href={`/agents/${stat.id}`}>View Voters</Link>
+                            </Button>
+                        )}
+                        <Badge variant={filterAgentId === stat.id ? 'default' : 'secondary'}>
+                          {stat.totalVoters} Voters
+                        </Badge>
+                      </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>

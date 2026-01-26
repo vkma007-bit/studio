@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Star, Users, Home, LogOut, LogIn, LayoutDashboard, Database, UploadCloud, UserPlus, UserCog } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -11,26 +11,15 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { useAuth, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { Agent } from '@/lib/types';
-import { collection } from 'firebase/firestore';
-
 
 export function Header() {
   const { user, isUserLoading, role } = useAuthRole();
   const auth = useAuth();
-  const firestore = useFirestore();
   const router = useRouter();
   
-  const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, 'agents');
-  }, [firestore, user]);
-
-  const { data: agents } = useCollection<Agent>(agentsQuery);
-
   const handleLogout = async () => {
     await signOut(auth);
     router.push('/login');
@@ -89,29 +78,6 @@ export function Header() {
                   Voter Directory
                 </Link>
               </>
-            )}
-            {role === 'admin' && agents && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="flex items-center gap-1 text-foreground/60 px-2"
-                >
-                  Agents
-                  <ChevronDown className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {agents.map((agent) => (
-                  <DropdownMenuItem key={agent.id} asChild>
-                    <Link href={`/agents/${agent.id}`}>
-                      <Users className="mr-2 h-4 w-4" />
-                      <span>{agent.name}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
             )}
           </nav>
         </div>
@@ -216,14 +182,6 @@ export function Header() {
                    <DropdownMenuSeparator />
                 </>
                )}
-              {role === 'admin' && agents && agents.map((agent) => (
-                <DropdownMenuItem key={agent.id} asChild>
-                  <Link href={`/agents/${agent.id}`}>
-                    <Users className="mr-2 h-4 w-4" />
-                    <span>{agent.name}</span>
-                  </Link>
-                </DropdownMenuItem>
-              ))}
             </DropdownMenuContent>
           </DropdownMenu>
           </div>
