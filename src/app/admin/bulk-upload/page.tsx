@@ -209,11 +209,14 @@ export default function BulkUploadPage() {
                             <AlertDescription>
                                 <ul className="list-disc pl-5 space-y-1">
                                     <li>Ensure your CSV file has a header row.</li>
-                                    <li>For best results, name your columns to match the voter fields (e.g., `partNo`, `serialNo`, `name`).</li>
-                                    <li>The system will try to auto-map matching column names.</li>
-                                    <li>Fields `partNo` and `serialNo` are used to identify voters. Rows without these will be skipped.</li>
-                                    <li>If a voter with the same `partNo` and `serialNo` exists, their data will be updated with the mapped fields from your file. Otherwise, a new voter will be created.</li>
+                                    <li>For best results, name your columns to match the voter fields. The system will try to auto-map them.</li>
+                                    <li>Fields `partNo` and `serialNo` are used to uniquely identify voters. Rows without these will be skipped.</li>
+                                    <li>If a voter with the same `partNo` and `serialNo` exists, their data will be updated (merged) with the mapped fields from your file. Otherwise, a new voter will be created.</li>
                                 </ul>
+                                <h4 className="font-semibold mt-4 mb-2">Available Voter Fields Template:</h4>
+                                <pre className="text-xs bg-muted p-2 rounded-md font-mono">
+                                    <code>{VOTER_FIELDS.join(', ')}</code>
+                                </pre>
                             </AlertDescription>
                         </Alert>
                     </div>
