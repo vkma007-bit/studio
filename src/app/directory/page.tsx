@@ -80,7 +80,10 @@ export default function DirectoryPage() {
           Voter Directory ({filteredVoters.length})
         </h1>
         <div className='flex gap-2 items-center'>
-            <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter)}>
+            <Select value={searchField} onValueChange={(value) => {
+              setSearchField(value as keyof Voter);
+              setSearchTerm('');
+            }}>
                 <SelectTrigger className="w-[140px]">
                     <SelectValue placeholder="Search by" />
                 </SelectTrigger>

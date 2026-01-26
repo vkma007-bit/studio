@@ -144,7 +144,10 @@ export default function BulkAssignPage() {
         <CardContent>
           <div className="flex flex-col md:flex-row gap-4 mb-6">
             <div className='flex flex-grow gap-2'>
-              <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter)}>
+              <Select value={searchField} onValueChange={(value) => {
+                setSearchField(value as keyof Voter);
+                setSearchTerm('');
+              }}>
                   <SelectTrigger className="w-[140px]">
                       <SelectValue placeholder="Search By" />
                   </SelectTrigger>
