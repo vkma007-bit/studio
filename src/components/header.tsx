@@ -83,12 +83,6 @@ export function Header() {
                 >
                   Bulk Upload
                 </Link>
-                <Link
-                  href="/admin/seed"
-                  className="transition-colors hover:text-foreground/80 text-foreground/60"
-                >
-                  Seed Data
-                </Link>
               </>
             )}
             {(role === 'agent' || role === 'manager') && (
@@ -222,12 +216,6 @@ export function Header() {
                     <Link href="/admin/bulk-upload">
                       <UploadCloud className="mr-2 h-4 w-4" />
                       Bulk Upload
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/seed">
-                      <Database className="mr-2 h-4 w-4" />
-                      Seed Data
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
