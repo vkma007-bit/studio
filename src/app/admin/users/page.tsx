@@ -166,6 +166,22 @@ export default function UserManagementPage() {
         <div className="lg:col-span-1 space-y-8">
           <Card>
             <CardHeader>
+                <CardTitle>How to Add a User in Firebase</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-4 text-sm text-muted-foreground">
+                   <p>1. Go to your Firebase Console.</p>
+                   <p>2. Navigate to the <strong>Authentication</strong> section.</p>
+                   <p>3. Click the <strong>Add user</strong> button.</p>
+                   <p>4. Enter their email and a temporary password.</p>
+                   <p>5. After creating the user, copy the <strong>User UID</strong> from the user list.</p>
+                   <p>6. Paste the UID into the "User Auth UID" field in the form below to complete onboarding.</p>
+                </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
               <CardTitle>Onboard New User</CardTitle>
               <CardDescription>
                 First, create an account for the user in the Firebase Authentication console. Then, copy their UID and fill out this form to assign them a role and profile in the app.
@@ -206,22 +222,6 @@ export default function UserManagementPage() {
                   {isSubmitting ? 'Onboarding...' : 'Onboard User'}
                 </Button>
               </form>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader>
-                <CardTitle>How to Add a User in Firebase</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="space-y-4 text-sm text-muted-foreground">
-                   <p>1. Go to your Firebase Console.</p>
-                   <p>2. Navigate to the <strong>Authentication</strong> section.</p>
-                   <p>3. Click the <strong>Add user</strong> button.</p>
-                   <p>4. Enter their email and a temporary password.</p>
-                   <p>5. After creating the user, copy the <strong>User UID</strong> from the user list.</p>
-                   <p>6. Paste the UID into the "User Auth UID" field in the form above to complete onboarding.</p>
-                </div>
             </CardContent>
           </Card>
         </div>
