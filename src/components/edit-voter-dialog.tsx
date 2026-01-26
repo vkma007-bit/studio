@@ -106,43 +106,33 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             Make changes to the voter's profile here. Click save when you're done.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="phone" className="text-right">
-              Phone
-            </Label>
-            <Input id="phone" {...form.register('phone')} className="col-span-3" />
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+          <div className="grid gap-2">
+            <Label htmlFor="phone">Phone</Label>
+            <Input id="phone" {...form.register('phone')} />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="address" className="text-right">
-              Address
-            </Label>
-            <Textarea id="address" {...form.register('address')} className="col-span-3" />
+          <div className="grid gap-2">
+            <Label htmlFor="address">Address</Label>
+            <Textarea id="address" {...form.register('address')} />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="photo" className="text-right">
-              Photo
-            </Label>
-            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} className="col-span-3" />
+          <div className="grid gap-2">
+            <Label htmlFor="photo">Photo</Label>
+            <Input id="photo" type="file" accept="image/*" onChange={handleFileChange} />
           </div>
           {form.watch('photoUrl') && (
-            <div className="col-span-4 flex justify-center">
+            <div className="flex justify-center">
                 <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
             </div>
           )}
-           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="pollingStationName" className="text-right">
-              Polling Station
-            </Label>
-            <Input id="pollingStationName" {...form.register('pollingStationName')} className="col-span-3" />
+           <div className="grid gap-2">
+            <Label htmlFor="pollingStationName">Polling Station</Label>
+            <Input id="pollingStationName" {...form.register('pollingStationName')} />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="pollingStationAddress" className="text-right">
-              Station Address
-            </Label>
-            <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} className="col-span-3" />
+          <div className="grid gap-2">
+            <Label htmlFor="pollingStationAddress">Station Address</Label>
+            <Textarea id="pollingStationAddress" {...form.register('pollingStationAddress')} />
           </div>
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <Button type="submit">Save changes</Button>
           </DialogFooter>
         </form>

@@ -72,7 +72,7 @@ export default function MyVotersPage() {
         {agents && <AddVoterDialog agents={agents} currentUserRole={role} />}
       </div>
       
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5 mb-8">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 mb-8">
         <Card
           onClick={() => setFilterStatus('All')}
           className={cn('cursor-pointer transition-all hover:bg-card/90', {
