@@ -1,0 +1,285 @@
+'use client';
+import { useState, useMemo, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAuthRole } from '@/hooks/use-auth-role';
+import { collection, doc, writeBatch, query, deleteDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { PlusCircle, Trash, Users } from 'lucide-react';
+import { Agent } from '@/lib/types';
+
+const formSchema = z.object({
+  uid: z.string().min(1, 'User Auth UID is required'),
+  name: z.string().min(1, 'Name is required'),
+  email: z.string().email('Invalid email address'),
+  role: z.enum(['agent', 'manager', 'admin']),
+});
+
+type UserFormValues = z.infer<typeof formSchema>;
+
+type DisplayUser = Agent & {
+    role: 'admin' | 'manager' | 'agent';
+};
+
+export default function UserManagementPage() {
+  const { user, role, isRoleLoading, isUserLoading } = useAuthRole();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Data fetching
+  const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
+  const adminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_admin')) : null, [firestore]);
+  const managersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_manager')) : null, [firestore]);
+
+  const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
+  const { data: admins, isLoading: adminsLoading } = useCollection(adminsQuery);
+  const { data: managers, isLoading: managersLoading } = useCollection(managersQuery);
+
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      role: 'agent',
+    },
+  });
+
+  useEffect(() => {
+    if (isUserLoading || isRoleLoading) return;
+    if (!user || role !== 'admin') {
+      router.push('/login');
+    }
+  }, [isUserLoading, isRoleLoading, user, role, router]);
+
+  const displayUsers = useMemo(() => {
+    if (!agents || !admins || !managers) return [];
+    
+    const adminIds = new Set(admins.map(a => a.id));
+    const managerIds = new Set(managers.map(m => m.id));
+
+    return agents.map(agent => {
+      let role: 'admin' | 'manager' | 'agent' = 'agent';
+      if (adminIds.has(agent.id)) {
+        role = 'admin';
+      } else if (managerIds.has(agent.id)) {
+        role = 'manager';
+      }
+      return { ...agent, role };
+    });
+  }, [agents, admins, managers]);
+
+  const onSubmit = async (data: UserFormValues) => {
+    if (!firestore) return;
+    setIsSubmitting(true);
+
+    const batch = writeBatch(firestore);
+
+    // 1. Create agent profile (for everyone)
+    const agentRef = doc(firestore, 'agents', data.uid);
+    batch.set(agentRef, {
+      id: data.uid,
+      name: data.name,
+      email: data.email,
+    });
+
+    // 2. Create role document if manager or admin
+    if (data.role === 'manager') {
+      const managerRoleRef = doc(firestore, 'roles_manager', data.uid);
+      batch.set(managerRoleRef, { isManager: true });
+    }
+    if (data.role === 'admin') {
+      const adminRoleRef = doc(firestore, 'roles_admin', data.uid);
+      batch.set(adminRoleRef, { isAdmin: true });
+    }
+
+    try {
+      await batch.commit();
+      toast({
+        title: 'User Onboarded',
+        description: `${data.name} has been set up as a(n) ${data.role}.`,
+      });
+      form.reset();
+    } catch (error: any) {
+      console.error('Error onboarding user:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message || 'Could not onboard user.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async (userToDelete: DisplayUser) => {
+    if (!firestore) return;
+
+    const batch = writeBatch(firestore);
+
+    // Delete from agents collection
+    batch.delete(doc(firestore, 'agents', userToDelete.id));
+
+    // Delete from roles collections
+    if (userToDelete.role === 'manager') {
+      batch.delete(doc(firestore, 'roles_manager', userToDelete.id));
+    }
+    if (userToDelete.role === 'admin') {
+      batch.delete(doc(firestore, 'roles_admin', userToDelete.id));
+    }
+
+    try {
+        await batch.commit();
+        toast({
+            title: 'User Deleted',
+            description: `${userToDelete.name}'s records have been removed from the database. Note: This does not delete their authentication account.`,
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Deletion Failed',
+            description: error.message || 'Could not delete user records.',
+        });
+    }
+  };
+
+
+  if (isUserLoading || isRoleLoading || role !== 'admin') {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  }
+
+  return (
+    <div className="container mx-auto p-4 md:p-8">
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle>Onboard New User</CardTitle>
+              <CardDescription>
+                Create the user in Firebase Auth first, then add their details here to grant them access and a role.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div>
+                  <Label htmlFor="uid">User Auth UID</Label>
+                  <Input id="uid" {...form.register('uid')} placeholder="Get this from Firebase Console" />
+                  {form.formState.errors.uid && <p className="text-destructive text-xs mt-1">{form.formState.errors.uid.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="name">Full Name</Label>
+                  <Input id="name" {...form.register('name')} />
+                  {form.formState.errors.name && <p className="text-destructive text-xs mt-1">{form.formState.errors.name.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" type="email" {...form.register('email')} />
+                  {form.formState.errors.email && <p className="text-destructive text-xs mt-1">{form.formState.errors.email.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="role">Role</Label>
+                  <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin')} defaultValue={form.getValues('role')}>
+                    <SelectTrigger id="role">
+                      <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="agent">Agent</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button type="submit" disabled={isSubmitting} className="w-full">
+                  <PlusCircle className="mr-2" />
+                  {isSubmitting ? 'Onboarding...' : 'Onboard User'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+                <div className="flex items-center gap-3">
+                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                        <Users className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                        <CardTitle>User Directory</CardTitle>
+                        <CardDescription>
+                            A list of all users with assigned roles in the system.
+                        </CardDescription>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent>
+              {agentsLoading || adminsLoading || managersLoading ? (
+                <p>Loading users...</p>
+              ) : (
+                <div className="border rounded-md">
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead className='text-right'>Actions</TableHead>
+                        </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                        {displayUsers.map((dUser) => (
+                            <TableRow key={dUser.id}>
+                            <TableCell className="font-medium">{dUser.name}</TableCell>
+                            <TableCell>{dUser.email}</TableCell>
+                            <TableCell>
+                                <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'manager' ? 'secondary' : 'outline')}>
+                                    {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1)}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className='text-right'>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid}>
+                                            <Trash className="h-4 w-4" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This will delete the user's records from the database. It will not delete their authentication account. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDeleteUser(dUser)}>Delete</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

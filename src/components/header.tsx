@@ -66,6 +66,12 @@ export function Header() {
                   My Voters
                 </Link>
                 <Link
+                  href="/admin/users"
+                  className="transition-colors hover:text-foreground/80 text-foreground/60"
+                >
+                  User Management
+                </Link>
+                <Link
                   href="/admin/bulk-upload"
                   className="transition-colors hover:text-foreground/80 text-foreground/60"
                 >
@@ -191,6 +197,12 @@ export function Header() {
                     <Link href="/my-voters">
                       <Users className="mr-2 h-4 w-4" />
                       My Voters
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/users">
+                      <Users className="mr-2 h-4 w-4" />
+                      User Management
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
