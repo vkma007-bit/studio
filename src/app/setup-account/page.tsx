@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { useAuthRole, useAuth, useFirestore } from '@/firebase';
+import { useState, useEffect } from 'react';
+import { useAuth, useFirestore } from '@/firebase';
+import { useAuthRole } from '@/hooks/use-auth-role';
 import { useRouter } from 'next/navigation';
 import { updatePassword } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
