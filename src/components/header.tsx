@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -66,6 +66,9 @@ export function Header() {
                     </Link>
                     <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
                       Bulk Upload
+                    </Link>
+                    <Link href="/admin/bulk-delete" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                      Bulk Delete
                     </Link>
                   </>
                 )}
@@ -178,6 +181,9 @@ export function Header() {
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/bulk-delete"><Trash2 className="mr-2 h-4 w-4" />Bulk Delete</Link>
                       </DropdownMenuItem>
                     </>
                   )}
