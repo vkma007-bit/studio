@@ -54,7 +54,7 @@ export default function ReportsPage() {
     }
     setIsExporting(true);
 
-    const lancoRegex = /(lanco|l\s?h|lh\s?\d+|lh-\d+)/i;
+    const lancoRegex = /\b(lanco|lh|l\s*h)([-\s]?\d+)?\b/i;
     const lancoVoters = voters.filter(voter => 
         (voter.address && lancoRegex.test(voter.address)) || 
         (voter.fullAddress && lancoRegex.test(voter.fullAddress))
