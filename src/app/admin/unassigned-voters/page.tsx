@@ -8,11 +8,16 @@ import { collection, query } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { PhoneOff } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function UnassignedVotersPage() {
   const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchField, setSearchField] = useState<keyof Voter>('name');
 
   const allowedRoles = ['admin', 'superadmin'];
 
@@ -53,6 +58,18 @@ export default function UnassignedVotersPage() {
     );
   }, [allVoters]);
 
+  const filteredVoters = useMemo(() => {
+    if (!votersWithPhone) return [];
+    if (!searchTerm.trim()) return votersWithPhone;
+    return votersWithPhone.filter((voter) => {
+        const value = voter[searchField];
+        if (value) {
+            return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
+        }
+        return false;
+    });
+  }, [votersWithPhone, searchTerm, searchField]);
+
   if (isUserLoading || isRoleLoading || votersLoading || agentsLoading || !user || agentProfile?.requiresPasswordChange || (role && !allowedRoles.includes(role))) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
@@ -66,7 +83,7 @@ export default function UnassignedVotersPage() {
               <PhoneOff className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <CardTitle>Unassigned Voters with Phone</CardTitle>
+              <CardTitle>Unassigned Voters with Phone ({filteredVoters.length})</CardTitle>
               <CardDescription>
                 A list of voters who have a contact number but are not yet assigned to any agent.
               </CardDescription>
@@ -74,9 +91,33 @@ export default function UnassignedVotersPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {votersWithPhone.length > 0 ? (
+            <div className="flex justify-end items-center mb-6 gap-2">
+                <Select value={searchField} onValueChange={(value) => {
+                    setSearchField(value as keyof Voter);
+                    setSearchTerm('');
+                }}>
+                    <SelectTrigger className="w-[140px]">
+                        <SelectValue placeholder="Search by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="name">Name</SelectItem>
+                        <SelectItem value="partNo">Part No.</SelectItem>
+                        <SelectItem value="serialNo">Serial No.</SelectItem>
+                        <SelectItem value="epicId">Voter ID</SelectItem>
+                        <SelectItem value="phone">Phone</SelectItem>
+                        <SelectItem value="address">Address</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Input
+                    placeholder={`Search by ${searchField}...`}
+                    className="max-w-xs"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+          {filteredVoters.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {votersWithPhone.map((voter) => (
+              {filteredVoters.map((voter) => (
                 <VoterCard
                   key={voter.id}
                   voter={voter}
@@ -90,7 +131,7 @@ export default function UnassignedVotersPage() {
             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-20 text-center">
               <p className="text-lg font-medium text-foreground">No Matching Voters Found</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                There are no voters with phone numbers who are currently unassigned.
+                There are no voters with phone numbers who are currently unassigned or match your search.
               </p>
             </div>
           )}
