@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone, BarChart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -53,6 +53,9 @@ export function Header() {
                 </Link>
                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
+                </Link>
+                <Link href="/admin/analytics" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Analytics
                 </Link>
                 <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Assign
@@ -171,6 +174,9 @@ export function Header() {
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/analytics"><BarChart className="mr-2 h-4 w-4" />Analytics</Link>
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
