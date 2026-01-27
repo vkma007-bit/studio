@@ -47,8 +47,28 @@ export default function BulkAssignPage() {
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
-    if (!searchTerm.trim()) return voters;
-    return voters.filter((voter) => {
+    
+    // Create a mutable copy to sort
+    const dataToSort = [...voters];
+
+    // Sort all voters by partNo (numeric) then serialNo (numeric)
+    dataToSort.sort((a, b) => {
+      const partNoA = parseInt(a.partNo, 10) || 0;
+      const partNoB = parseInt(b.partNo, 10) || 0;
+      if (partNoA !== partNoB) {
+        return partNoA - partNoB;
+      }
+      const serialNoA = parseInt(a.serialNo, 10) || 0;
+      const serialNoB = parseInt(b.serialNo, 10) || 0;
+      return serialNoA - serialNoB;
+    });
+
+    if (!searchTerm.trim()) {
+        return dataToSort;
+    }
+    
+    // Then filter the sorted list
+    return dataToSort.filter((voter) => {
         const value = voter[searchField];
         if (value) {
             return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
@@ -97,6 +117,7 @@ export default function BulkAssignPage() {
     }
     setIsProcessing(true);
 
+    if (!firestore) return;
     const batch = writeBatch(firestore);
     selectedVoterIds.forEach(voterId => {
       const voterRef = doc(firestore, 'voters', voterId);
@@ -160,6 +181,7 @@ export default function BulkAssignPage() {
                       <SelectItem value="serialNo">Serial No.</SelectItem>
                       <SelectItem value="epicId">Voter ID</SelectItem>
                       <SelectItem value="phone">Phone</SelectItem>
+                      <SelectItem value="address">Address</SelectItem>
                   </SelectContent>
               </Select>
               <Input
