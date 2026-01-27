@@ -121,6 +121,24 @@ export default function ReportsPage() {
     setExportingReport(null);
   };
 
+  const handleExportReddyVoters = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('reddy');
+
+    const reddyRegex = /reddy/i;
+
+    const reddyVoters = voters.filter(voter => 
+        (voter.name && reddyRegex.test(voter.name)) || 
+        (voter.fatherName && reddyRegex.test(voter.fatherName))
+    );
+    
+    exportData(reddyVoters, 'Reddy Voters', 'reddy-voters-report.csv');
+    setExportingReport(null);
+  };
+
   if (isRoleLoading || votersLoading || agentsLoading || !role || !allowedRoles.includes(role)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
@@ -163,6 +181,19 @@ export default function ReportsPage() {
             <CardContent className="mt-auto">
               <Button onClick={handleExportMuslimVoters} disabled={!!exportingReport} className="w-full">
                 {exportingReport === 'muslims' ? 'Exporting...' : 'Export Muslim Voters'}
+              </Button>
+            </CardContent>
+          </Card>
+          <Card className="flex flex-col">
+            <CardHeader>
+              <CardTitle className="text-lg">Reddy Report</CardTitle>
+              <CardDescription className="flex-grow">
+                Exports voters whose name or father's name contains "Reddy".
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="mt-auto">
+              <Button onClick={handleExportReddyVoters} disabled={!!exportingReport} className="w-full">
+                {exportingReport === 'reddy' ? 'Exporting...' : 'Export Reddy Voters'}
               </Button>
             </CardContent>
           </Card>
