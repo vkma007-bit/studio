@@ -4,7 +4,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent } from '@/lib/types';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -30,7 +30,7 @@ export default function DirectoryPage() {
   
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'voters'), orderBy('partNo'));
+    return query(collection(firestore, 'voters'));
   }, [firestore, user]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
@@ -67,10 +67,28 @@ export default function DirectoryPage() {
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
+    
+    // Create a mutable copy to sort
+    const dataToSort = [...voters];
+
+    // Sort all voters by partNo (numeric) then serialNo (numeric)
+    dataToSort.sort((a, b) => {
+      const partNoA = parseInt(a.partNo, 10) || 0;
+      const partNoB = parseInt(b.partNo, 10) || 0;
+      if (partNoA !== partNoB) {
+        return partNoA - partNoB;
+      }
+      const serialNoA = parseInt(a.serialNo, 10) || 0;
+      const serialNoB = parseInt(b.serialNo, 10) || 0;
+      return serialNoA - serialNoB;
+    });
+    
     if (!searchTerm.trim()) {
-        return voters;
+        return dataToSort;
     }
-    return voters.filter((voter) => {
+
+    // Then filter the sorted list
+    return dataToSort.filter((voter) => {
         const valueToSearch = voter[searchField];
         if (valueToSearch) {
             return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
