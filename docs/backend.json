@@ -146,6 +146,10 @@
         "photoUrl": {
           "type": "string",
           "description": "Data URL of the agent's profile photo."
+        },
+        "canViewDirectory": {
+          "type": "boolean",
+          "description": "If true, this agent can view the main voter directory."
         }
       },
       "required": [
@@ -235,10 +239,6 @@
         "type": "object",
         "description": "Stores global application feature flags.",
         "properties": {
-          "isVoterDirectoryEnabledForAgents": {
-            "type": "boolean",
-            "description": "Controls agent access to the main voter directory."
-          },
           "isDeviceLockEnabled": {
             "type": "boolean",
             "description": "If true, agent accounts are locked to the first device they use to log in."

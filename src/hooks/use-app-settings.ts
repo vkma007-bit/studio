@@ -3,7 +3,6 @@ import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc } from 'firebase/firestore';
 
 export interface AppSettings {
-  isVoterDirectoryEnabledForAgents: boolean;
   isDeviceLockEnabled: boolean;
 }
 
@@ -21,7 +20,6 @@ export function useAppSettings() {
   
   const settings: AppSettings = {
     // Default to a safe value. Access control is ultimately handled by rules and page logic.
-    isVoterDirectoryEnabledForAgents: data?.isVoterDirectoryEnabledForAgents ?? true,
     isDeviceLockEnabled: data?.isDeviceLockEnabled ?? false,
   };
 

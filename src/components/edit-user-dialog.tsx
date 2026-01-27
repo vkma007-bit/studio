@@ -21,12 +21,14 @@ import { doc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Pencil } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Switch } from './ui/switch';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
   role: z.enum(['agent', 'manager', 'admin', 'campaign_manager']),
   managerId: z.string().optional(),
+  canViewDirectory: z.boolean().optional(),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
@@ -59,6 +61,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
             email: userToEdit.email,
             role: userToEdit.role,
             managerId: userToEdit.managerId || '',
+            canViewDirectory: userToEdit.canViewDirectory ?? false,
         });
     }
   }, [userToEdit, form, open]);
@@ -79,6 +82,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
       name: data.name,
       email: data.email,
       managerId: data.role === 'agent' ? (data.managerId || null) : null,
+      canViewDirectory: data.role === 'agent' ? data.canViewDirectory : false,
     });
 
     // 2. Clean up old role documents to handle role changes
@@ -168,20 +172,35 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
             </div>
             
             {selectedRole === 'agent' && (
+              <>
                 <div>
-                <Label htmlFor="managerId-edit">Assign to Manager (Optional)</Label>
-                <Select onValueChange={(value) => form.setValue('managerId', value === 'none' ? '' : value)} defaultValue={form.getValues('managerId')}>
-                    <SelectTrigger id="managerId-edit">
-                    <SelectValue placeholder="Select a manager" />
-                    </SelectTrigger>
-                    <SelectContent>
-                    <SelectItem value="none">- No Manager -</SelectItem>
-                    {filteredManagers.map(manager => (
-                        <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
+                  <Label htmlFor="managerId-edit">Assign to Manager (Optional)</Label>
+                  <Select onValueChange={(value) => form.setValue('managerId', value === 'none' ? '' : value)} defaultValue={form.getValues('managerId')}>
+                      <SelectTrigger id="managerId-edit">
+                      <SelectValue placeholder="Select a manager" />
+                      </SelectTrigger>
+                      <SelectContent>
+                      <SelectItem value="none">- No Manager -</SelectItem>
+                      {filteredManagers.map(manager => (
+                          <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
+                      ))}
+                      </SelectContent>
+                  </Select>
                 </div>
+                <div className="flex items-center justify-between rounded-lg border p-3 mt-2">
+                    <div className="space-y-0.5">
+                        <Label htmlFor="canViewDirectory-edit" className="text-sm font-medium">Voter Directory Access</Label>
+                        <p className="text-xs text-muted-foreground">
+                            Allow this agent to view the main voter directory.
+                        </p>
+                    </div>
+                    <Switch
+                        id="canViewDirectory-edit"
+                        checked={form.watch('canViewDirectory')}
+                        onCheckedChange={(checked) => form.setValue('canViewDirectory', checked)}
+                    />
+                </div>
+              </>
             )}
 
             <DialogFooter className='mt-4'>

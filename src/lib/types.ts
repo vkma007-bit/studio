@@ -42,4 +42,5 @@ export type Agent = {
   deviceLockActive?: boolean;
   requiresPasswordChange?: boolean;
   photoUrl?: string;
+  canViewDirectory?: boolean;
 };

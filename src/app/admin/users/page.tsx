@@ -265,24 +265,6 @@ export default function UserManagementPage() {
     }
   };
   
-  const handleDirectoryToggle = async (enabled: boolean) => {
-    if (!firestore) return;
-    const settingsRef = doc(firestore, 'settings', 'features');
-    try {
-      await setDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled }, { merge: true });
-      toast({
-        title: 'Setting Updated',
-        description: `Agent access to voter directory has been ${enabled ? 'enabled' : 'disabled'}.`,
-      });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Update Failed',
-        description: error.message || 'Could not update setting.',
-      });
-    }
-  };
-
   const handleDeviceLockToggle = async (enabled: boolean) => {
     if (!firestore) return;
     const settingsRef = doc(firestore, 'settings', 'features');
@@ -401,20 +383,6 @@ export default function UserManagementPage() {
                     <>
                         <div className="flex items-center justify-between rounded-lg border p-4">
                             <div className="space-y-0.5">
-                                <Label htmlFor="voter-dir-switch" className="text-base">Voter Directory for Agents</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    Allow agents to view the main voter directory page.
-                                </p>
-                            </div>
-                            <Switch
-                                id="voter-dir-switch"
-                                checked={settings.isVoterDirectoryEnabledForAgents}
-                                onCheckedChange={handleDirectoryToggle}
-                                aria-label="Toggle Voter Directory for Agents"
-                            />
-                        </div>
-                        <div className="flex items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
                                 <Label htmlFor="device-lock-switch" className="text-base">Device Lock for Agents</Label>
                                 <p className="text-sm text-muted-foreground">
                                     Force agents to use only the first device they log in with.
@@ -468,6 +436,7 @@ export default function UserManagementPage() {
                               <TableHead>Name</TableHead>
                               <TableHead>Email</TableHead>
                               <TableHead>Role</TableHead>
+                              <TableHead>Directory</TableHead>
                               <TableHead>Status</TableHead>
                               <TableHead className='text-right'>Actions</TableHead>
                           </TableRow>
@@ -490,6 +459,13 @@ export default function UserManagementPage() {
                                   <Badge variant={dUser.role === 'admin' ? 'default' : (dUser.role === 'superadmin' ? 'destructive' : (dUser.role === 'manager' ? 'secondary' : (dUser.role === 'campaign_manager' ? 'outline' : 'outline')))}>
                                       {dUser.role.charAt(0).toUpperCase() + dUser.role.slice(1).replace('_', ' ')}
                                   </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {dUser.role === 'agent' && (
+                                  <Badge variant={dUser.canViewDirectory ? 'secondary' : 'outline'}>
+                                    {dUser.canViewDirectory ? 'Enabled' : 'Disabled'}
+                                  </Badge>
+                                )}
                               </TableCell>
                               <TableCell>
                                   <Badge variant={dUser.deactivated ? 'destructive' : 'secondary'}>

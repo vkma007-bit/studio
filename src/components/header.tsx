@@ -14,11 +14,9 @@ import { useAuthRole } from '@/hooks/use-auth-role';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { useAppSettings } from '@/hooks/use-app-settings';
 
 export function Header() {
-  const { user, isUserLoading, role } = useAuthRole();
-  const { settings, isLoadingSettings } = useAppSettings();
+  const { user, isUserLoading, role, agentProfile } = useAuthRole();
   const auth = useAuth();
   const router = useRouter();
   
@@ -27,7 +25,7 @@ export function Header() {
     router.push('/login');
   };
 
-  const showDirectoryForAgent = role === 'agent' && !isLoadingSettings && settings.isVoterDirectoryEnabledForAgents;
+  const showDirectoryForAgent = role === 'agent' && agentProfile?.canViewDirectory;
   const showAdminNav = role === 'admin' || role === 'superadmin';
 
   return (

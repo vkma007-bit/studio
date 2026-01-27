@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAppSettings } from '@/hooks/use-app-settings';
 import { useToast } from '@/hooks/use-toast';
 import { Download, Printer } from 'lucide-react';
 import Papa from 'papaparse';
@@ -19,7 +18,6 @@ const ITEMS_PER_PAGE = 12;
 
 export default function DirectoryPage() {
   const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
-  const { settings, isLoadingSettings } = useAppSettings();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -43,7 +41,7 @@ export default function DirectoryPage() {
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   useEffect(() => {
-    if (isUserLoading || isLoadingSettings || isRoleLoading) return;
+    if (isUserLoading || isRoleLoading) return;
 
     if (!user) {
       router.push('/login');
@@ -55,7 +53,7 @@ export default function DirectoryPage() {
       return;
     }
 
-    if (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents) {
+    if (role === 'agent' && !agentProfile?.canViewDirectory) {
       toast({
         variant: 'destructive',
         title: 'Access Denied',
@@ -63,7 +61,7 @@ export default function DirectoryPage() {
       });
       router.push('/my-voters');
     }
-}, [isUserLoading, isLoadingSettings, isRoleLoading, user, role, agentProfile, settings, router, toast]);
+}, [isUserLoading, isRoleLoading, user, role, agentProfile, router, toast]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -214,7 +212,7 @@ export default function DirectoryPage() {
     printWindow.focus();
   };
 
-  if (isUserLoading || isLoadingSettings || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role === 'agent' && !settings.isVoterDirectoryEnabledForAgents)) {
+  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role === 'agent' && !agentProfile?.canViewDirectory)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
   
