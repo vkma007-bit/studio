@@ -9,9 +9,8 @@ import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { AgentVotersDialog } from '@/components/agent-voters-dialog';
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Identified", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
@@ -160,9 +159,7 @@ export default function HomePage() {
                                     <div className="flex justify-between items-center w-full pr-4">
                                         <span className="font-medium">{agent.name}</span>
                                         <div className='flex items-center gap-2'>
-                                            <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                                <Link href={`/agents/${agent.id}`} target="_blank" rel="noopener noreferrer">View Voters</Link>
-                                            </Button>
+                                            <AgentVotersDialog agentId={agent.id} agentName={agent.name} />
                                             <Badge variant={'secondary'}>
                                               {agent.stats?.totalVoters || 0} Voters
                                             </Badge>
