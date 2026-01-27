@@ -8,13 +8,13 @@ import { Agent, Voter, VoterStatus } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, UserCheck, UserX, UserPlus, CheckCircle, PhoneOff, UserSearch, PhoneOutgoing } from 'lucide-react';
+import { Users, UserCheck, UserX, UserPlus, CheckCircle, PhoneOff, UserSearch, PhoneOutgoing, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type FilterType = VoterStatus | 'All' | 'Contacted';
+type FilterType = VoterStatus | 'All' | 'Contacted' | 'Needs Info';
 
 export default function MyVotersPage() {
   const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
@@ -49,7 +49,7 @@ export default function MyVotersPage() {
 
   const stats = useMemo(() => {
     if (!voters) {
-      return { total: 0, supportive: 0, notSupportive: 0, 'new': 0, pollingCompleted: 0, identified: 0, notContacted: 0, contacted: 0 };
+      return { total: 0, supportive: 0, notSupportive: 0, 'new': 0, pollingCompleted: 0, identified: 0, notContacted: 0, contacted: 0, needsInfo: 0 };
     }
     const contactedOnce = voters.filter(v => v.status === 'Contacted Once').length;
     const contactedTwice = voters.filter(v => v.status === 'Contacted Twice').length;
@@ -64,6 +64,7 @@ export default function MyVotersPage() {
       identified: voters.filter(v => v.status === 'Identified').length,
       notContacted: voters.filter(v => v.status === 'Not Contacted').length,
       contacted: contactedOnce + contactedTwice + contactedThrice,
+      needsInfo: voters.filter(v => v.status === 'Identified' && (!v.phone?.trim() || !v.fullAddress?.trim())).length,
     };
   }, [voters]);
 
@@ -77,6 +78,10 @@ export default function MyVotersPage() {
                 voter.status === 'Contacted Once' || 
                 voter.status === 'Contacted Twice' || 
                 voter.status === 'Contacted Thrice'
+            );
+        } else if (filterStatus === 'Needs Info') {
+            statusFiltered = voters.filter(voter => 
+                voter.status === 'Identified' && (!voter.phone?.trim() || !voter.fullAddress?.trim())
             );
         } else {
             statusFiltered = voters.filter(voter => voter.status === filterStatus);
@@ -107,6 +112,7 @@ export default function MyVotersPage() {
     { title: 'Not Contacted', status: 'Not Contacted', count: stats.notContacted, Icon: PhoneOff },
     { title: 'Contacted', status: 'Contacted', count: stats.contacted, Icon: PhoneOutgoing },
     { title: 'Identified', status: 'Identified', count: stats.identified, Icon: UserSearch },
+    { title: 'Needs Info', status: 'Needs Info', count: stats.needsInfo, Icon: Info },
     { title: 'Supportive', status: 'Supportive', count: stats.supportive, Icon: UserCheck },
     { title: 'Not Supportive', status: 'Not Supportive', count: stats.notSupportive, Icon: UserX },
     { title: 'Polling Done', status: 'Polling Completed', count: stats.pollingCompleted, Icon: CheckCircle },
@@ -145,7 +151,7 @@ export default function MyVotersPage() {
         </div>
       </div>
       
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4 xl:grid-cols-8 mb-8">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 mb-8">
         {statCards.map(({title, status, count, Icon}) => (
           <Card
             key={title}
