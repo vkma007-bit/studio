@@ -110,7 +110,7 @@ export default function ReportsPage() {
     }
     setExportingReport('muslims');
 
-    const muslimNameRegex = new RegExp('\\b(md\\.?|mohamm?ed|muhamm?ad|abd[ua]llah|abdul|bin|ibn|al-|el-)\\s\\w+|\\b\\w+\\s(uddin|ullah|ahmad|khan|ali|begum|baig)\\b', 'i');
+    const muslimNameRegex = new RegExp('\\b(syed|sh[ei]kh|md\\.?\\s?|mohamm?ed|muhamm?ad|abd[ua]llah|abdul|bin|ibn|al-|el-|fatima|aisha|zoya|mariam)\\b\\s?\\w*|\\b\\w+\\s(uddin|ullah|ahmad|khan|ali|begum|baig)\\b', 'i');
 
     const muslimVoters = voters.filter(voter => 
         (voter.name && muslimNameRegex.test(voter.name)) || 
