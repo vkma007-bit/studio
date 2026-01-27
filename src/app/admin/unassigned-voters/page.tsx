@@ -4,7 +4,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { PhoneOff } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,13 +31,12 @@ export default function UnassignedVotersPage() {
     }
   }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
 
-  // Query for voters that are not assigned to any agent. Firestore represents this as null.
-  const unassignedVotersQuery = useMemoFirebase(() => {
+  const allVotersQuery = useMemoFirebase(() => {
     if (!firestore || !user || !role || !allowedRoles.includes(role)) return null;
-    return query(collection(firestore, 'voters'), where('assignedAgentId', '==', null));
+    return query(collection(firestore, 'voters'));
   }, [firestore, user, role]);
 
-  const { data: unassignedVoters, isLoading: votersLoading } = useCollection<Voter>(unassignedVotersQuery);
+  const { data: allVoters, isLoading: votersLoading } = useCollection<Voter>(allVotersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -46,11 +45,13 @@ export default function UnassignedVotersPage() {
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
-  // Client-side filter for voters who have a phone number.
+  // Client-side filter for voters who are unassigned and have a phone number.
   const votersWithPhone = useMemo(() => {
-    if (!unassignedVoters) return [];
-    return unassignedVoters.filter(voter => voter.phone && voter.phone.trim() !== '');
-  }, [unassignedVoters]);
+    if (!allVoters) return [];
+    return allVoters.filter(voter => 
+        (!voter.assignedAgentId) && (voter.phone && voter.phone.trim() !== '')
+    );
+  }, [allVoters]);
 
   if (isUserLoading || isRoleLoading || votersLoading || agentsLoading || !user || agentProfile?.requiresPasswordChange || (role && !allowedRoles.includes(role))) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;

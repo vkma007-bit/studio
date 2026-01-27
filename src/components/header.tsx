@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, PieChart, AlertTriangle, Trash2, PhoneOff, Phone, FileText } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,7 +29,6 @@ export function Header() {
 
   const showDirectoryForAgent = role === 'agent' && !isLoadingSettings && settings.isVoterDirectoryEnabledForAgents;
   const showAdminNav = role === 'admin' || role === 'superadmin';
-  const showCampaignNav = role === 'admin' || role === 'superadmin' || role === 'campaign_manager';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -91,11 +90,6 @@ export function Header() {
                 </Link>
               </>
             )}
-             {showCampaignNav && (
-                <Link href="/admin/campaign-management" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Campaign Mgt.
-                </Link>
-              )}
             {role === 'agent' && (
               <>
                 <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground">
@@ -216,14 +210,6 @@ export function Header() {
                    <DropdownMenuSeparator />
                 </>
                )}
-               {showCampaignNav && (
-                  <>
-                    <DropdownMenuItem asChild>
-                        <Link href="/admin/campaign-management"><FileText className="mr-2 h-4 w-4" />Campaign Mgt.</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
                {role === 'agent' && (
                 <>
                   <DropdownMenuItem asChild>
