@@ -1,8 +1,8 @@
 'use client';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { Agent } from '@/lib/types';
+import { Agent, Voter, VoterStatus } from '@/lib/types';
 import { collection, query } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
@@ -11,6 +11,12 @@ import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
+const STATUS_ORDER: VoterStatus[] = [
+    "New", "Identified", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
+    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
+];
 
 export default function HomePage() {
   const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
@@ -29,6 +35,12 @@ export default function HomePage() {
   }, [firestore, user, role]);
   const { data: managersData, isLoading: managersLoading } = useCollection(managersQuery);
 
+  const votersQuery = useMemoFirebase(() => {
+      if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
+      return query(collection(firestore, 'voters'));
+  }, [firestore, user, role]);
+  const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
+
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -42,12 +54,38 @@ export default function HomePage() {
   }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
   
   const groupedAgents = useMemo(() => {
-    if (!agents || !managersData) return [];
+    if (!agents || !managersData || !voters) return [];
     
     const managerIds = new Set(managersData.map(m => m.id));
     const agentMap = new Map(agents.map(a => [a.id, a]));
 
-    const groups: Map<string, {name: string, agents: Agent[]}> = new Map();
+    const statsByAgentId = new Map<string, { totalVoters: number, statusCounts: Record<VoterStatus, number> }>();
+    
+    const getStats = (voterList: Voter[]) => {
+        const initialCounts = STATUS_ORDER.reduce((acc, status) => {
+            acc[status] = 0;
+            return acc;
+        }, {} as Record<VoterStatus, number>);
+
+        return voterList.reduce((acc, voter) => {
+            if (voter.status) {
+                acc[voter.status] = (acc[voter.status] || 0) + 1;
+            }
+            return acc;
+        }, initialCounts);
+    };
+
+    agents.forEach(agent => {
+        const agentVoters = voters.filter(v => v.assignedAgentId === agent.id);
+        statsByAgentId.set(agent.id, {
+            totalVoters: agentVoters.length,
+            statusCounts: getStats(agentVoters)
+        });
+    });
+
+    type AgentWithStats = Agent & { stats: { totalVoters: number; statusCounts: Record<VoterStatus, number>; } | undefined; };
+
+    const groups: Map<string, {name: string, agents: AgentWithStats[]}> = new Map();
     
     managerIds.forEach(managerId => {
         const manager = agentMap.get(managerId);
@@ -60,10 +98,12 @@ export default function HomePage() {
     agents.forEach(agent => {
         if (managerIds.has(agent.id)) return;
 
+        const agentWithStats: AgentWithStats = { ...agent, stats: statsByAgentId.get(agent.id) };
+
         if (agent.managerId && managerIds.has(agent.managerId)) {
-            groups.get(agent.managerId)?.agents.push(agent);
+            groups.get(agent.managerId)?.agents.push(agentWithStats);
         } else {
-            groups.get('unmanaged')?.agents.push(agent);
+            groups.get('unmanaged')?.agents.push(agentWithStats);
         }
     });
 
@@ -77,9 +117,9 @@ export default function HomePage() {
 
     return result.filter(g => g.agents.length > 0 || g.name.includes('(Manager)'));
 
-}, [agents, managersData]);
+}, [agents, managersData, voters]);
 
-  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
+  if (isUserLoading || isRoleLoading || agentsLoading || managersLoading || votersLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -99,15 +139,15 @@ export default function HomePage() {
                 <Users className="h-6 w-6 text-primary" />
             </div>
             <div>
-                <CardTitle>Agent Assignments</CardTitle>
+                <CardTitle>Agent Assignments & Status</CardTitle>
                 <CardDescription>
-                    Review your team structure. Click 'View Voters' to see an agent's specific list of assigned voters.
+                    Review your team structure and their progress. Click 'View Voters' to see an agent's specific list.
                 </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {agentsLoading || managersLoading ? <p>Loading agent stats...</p> : (
+          {agentsLoading || managersLoading || votersLoading ? <p>Loading agent stats...</p> : (
             <div className="space-y-4">
               {groupedAgents.map(group => (
                 <div key={group.id}>
@@ -117,15 +157,31 @@ export default function HomePage() {
                             {group.agents.map(agent => (
                             <AccordionItem value={agent.id} key={agent.id}>
                                 <AccordionTrigger>
-                                <div className="flex justify-between items-center w-full pr-4">
-                                    <span className="font-medium">{agent.name}</span>
-                                    <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                        <Link href={`/agents/${agent.id}`}>View Voters</Link>
-                                    </Button>
-                                </div>
+                                    <div className="flex justify-between items-center w-full pr-4">
+                                        <span className="font-medium">{agent.name}</span>
+                                        <div className='flex items-center gap-2'>
+                                            <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                                                <Link href={`/agents/${agent.id}`}>View Voters</Link>
+                                            </Button>
+                                            <Badge variant={'secondary'}>
+                                              {agent.stats?.totalVoters || 0} Voters
+                                            </Badge>
+                                        </div>
+                                    </div>
                                 </AccordionTrigger>
                                 <AccordionContent>
-                                  <p className="text-muted-foreground text-sm px-4 py-2">Full voter stats for this agent can be seen on their dedicated page.</p>
+                                  {agent.stats && agent.stats.totalVoters > 0 ? (
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 text-sm p-2">
+                                      {STATUS_ORDER.map(status => (
+                                        <div key={status} className="flex justify-between items-center bg-muted/50 p-2 rounded-md">
+                                          <span className="text-muted-foreground">{status}</span>
+                                          <span className="font-bold">{agent.stats?.statusCounts[status] || 0}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-muted-foreground text-sm px-4 py-2">This agent has no voters assigned.</p>
+                                  )}
                                 </AccordionContent>
                             </AccordionItem>
                             ))}
