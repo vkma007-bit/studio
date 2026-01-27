@@ -30,6 +30,7 @@ const formSchema = z.object({
   email: z.string().email('Invalid email address'),
   role: z.enum(['agent', 'manager', 'admin', 'campaign_manager']),
   managerId: z.string().optional(),
+  canViewDirectory: z.boolean().default(false),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
@@ -66,6 +67,7 @@ export default function UserManagementPage() {
     defaultValues: {
       role: 'agent',
       managerId: '',
+      canViewDirectory: false,
     },
   });
 
@@ -130,7 +132,8 @@ export default function UserManagementPage() {
       name: data.name,
       email: data.email,
       deactivated: false,
-      managerId: data.managerId || null,
+      managerId: data.role === 'agent' ? (data.managerId || null) : null,
+      canViewDirectory: data.role === 'agent' ? data.canViewDirectory : false,
       requiresPasswordChange: true,
     }, { merge: true });
 
@@ -347,19 +350,40 @@ export default function UserManagementPage() {
                 </div>
                 
                 {selectedRole === 'agent' && (
-                  <div>
-                    <Label htmlFor="managerId">Assign to Manager (Optional)</Label>
-                    <Select onValueChange={(value) => form.setValue('managerId', value === 'none' ? '' : value)} defaultValue={form.getValues('managerId')}>
-                      <SelectTrigger id="managerId">
-                        <SelectValue placeholder="Select a manager" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">- No Manager -</SelectItem>
-                        {managersList.map(manager => (
-                          <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className='space-y-4'>
+                    <div>
+                      <Label htmlFor="managerId">Assign to Manager (Optional)</Label>
+                      <Select onValueChange={(value) => form.setValue('managerId', value === 'none' ? '' : value)} defaultValue={form.getValues('managerId')}>
+                        <SelectTrigger id="managerId">
+                          <SelectValue placeholder="Select a manager" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">- No Manager -</SelectItem>
+                          {managersList.map(manager => (
+                            <SelectItem key={manager.id} value={manager.id}>{manager.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                     <div className="flex items-center justify-between rounded-lg border p-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="canViewDirectory" className="text-sm font-medium">Voter Directory Access</Label>
+                            <p className="text-xs text-muted-foreground">
+                                Allow this agent to view the main voter directory.
+                            </p>
+                        </div>
+                        <Controller
+                          control={form.control}
+                          name="canViewDirectory"
+                          render={({ field }) => (
+                            <Switch
+                                id="canViewDirectory"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                            />
+                          )}
+                        />
+                    </div>
                   </div>
                 )}
 
