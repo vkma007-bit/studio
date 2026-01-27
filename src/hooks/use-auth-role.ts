@@ -7,7 +7,7 @@ import { Agent } from '@/lib/types';
 export function useAuthRole() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const [role, setRole] = useState<'superadmin' | 'admin' | 'manager' | 'agent' | null>(null);
+  const [role, setRole] = useState<'superadmin' | 'admin' | 'manager' | 'campaign_manager' | 'agent' | null>(null);
   const [agentProfile, setAgentProfile] = useState<Agent | null>(null);
   const [isRoleLoading, setIsRoleLoading] = useState(true);
 
@@ -54,6 +54,13 @@ export function useAuthRole() {
         if (managerSnap.exists()) {
           setRole('manager');
           return;
+        }
+        
+        const campaignManagerRoleDoc = doc(firestore, 'roles_campaign_manager', user.uid);
+        const campaignManagerSnap = await getDoc(campaignManagerRoleDoc);
+        if (campaignManagerSnap.exists()) {
+            setRole('campaign_manager');
+            return;
         }
         
         setRole('agent');

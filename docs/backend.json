@@ -201,6 +201,20 @@
       },
       "description": "Manages manager roles. If a document exists for a user's UID here, they are considered a manager."
     },
+    "/roles_campaign_manager/{userId}": {
+      "schema": {
+        "title": "Campaign Manager Role",
+        "type": "object",
+        "description": "A document that grants a user campaign manager privileges. The existence of a document with the user's UID as the ID in this collection is sufficient to grant campaign manager rights.",
+        "properties": {
+          "isCampaignManager": {
+            "type": "boolean",
+            "description": "A flag, typically true, to confirm the user's campaign manager status."
+          }
+        }
+      },
+      "description": "Manages campaign manager roles. If a document exists for a user's UID here, they are considered a campaign manager."
+    },
     "/roles_superadmin/{userId}": {
       "schema": {
         "title": "Super Admin Role",
@@ -232,6 +246,32 @@
         }
       },
       "description": "A collection for storing global application settings. A single document with ID 'features' is used."
+    },
+    "/campaign_settings/{providerId}": {
+      "schema": {
+        "title": "Campaign Provider Settings",
+        "type": "object",
+        "description": "Stores API credentials for third-party messaging providers like Twilio or WhatsApp.",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "The name of the provider (e.g., 'twilio', 'whatsapp')."
+          },
+          "apiKey": {
+            "type": "string",
+            "description": "The API key for the service."
+          },
+          "apiSecret": {
+            "type": "string",
+            "description": "The API secret or token."
+          },
+          "fromNumber": {
+            "type": "string",
+            "description": "The phone number to send messages from."
+          }
+        }
+      },
+      "description": "Stores API credentials for campaign messaging providers."
     }
   }
 }

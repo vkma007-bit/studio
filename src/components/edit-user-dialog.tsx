@@ -25,14 +25,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email address'),
-  role: z.enum(['agent', 'manager', 'admin']),
+  role: z.enum(['agent', 'manager', 'admin', 'campaign_manager']),
   managerId: z.string().optional(),
 });
 
 type UserFormValues = z.infer<typeof formSchema>;
 
 type DisplayUser = Agent & {
-    role: 'superadmin' | 'admin' | 'manager' | 'agent';
+    role: 'superadmin' | 'admin' | 'manager' | 'campaign_manager' | 'agent';
 };
 
 interface EditUserDialogProps {
@@ -84,8 +84,10 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
     // 2. Clean up old role documents to handle role changes
     const managerRoleCleanupRef = doc(firestore, 'roles_manager', userId);
     const adminRoleCleanupRef = doc(firestore, 'roles_admin', userId);
+    const campaignManagerCleanupRef = doc(firestore, 'roles_campaign_manager', userId);
     batch.delete(managerRoleCleanupRef);
     batch.delete(adminRoleCleanupRef);
+    batch.delete(campaignManagerCleanupRef);
 
     // 3. Create new role document if needed
     if (data.role === 'manager') {
@@ -95,6 +97,10 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
     if (data.role === 'admin') {
       const adminRoleRef = doc(firestore, 'roles_admin', userId);
       batch.set(adminRoleRef, { isAdmin: true });
+    }
+    if (data.role === 'campaign_manager') {
+      const campaignManagerRoleRef = doc(firestore, 'roles_campaign_manager', userId);
+      batch.set(campaignManagerRoleRef, { isCampaignManager: true });
     }
 
     try {
@@ -148,7 +154,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
             </div>
             <div>
                 <Label htmlFor="role-edit">Role</Label>
-                <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin')} defaultValue={form.getValues('role')}>
+                <Select onValueChange={(value) => form.setValue('role', value as 'agent' | 'manager' | 'admin' | 'campaign_manager')} defaultValue={form.getValues('role')}>
                 <SelectTrigger id="role-edit">
                     <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
@@ -156,6 +162,7 @@ export function EditUserDialog({ userToEdit, managersList }: EditUserDialogProps
                     <SelectItem value="agent">Agent</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="campaign_manager">Campaign Manager</SelectItem>
                 </SelectContent>
                 </Select>
             </div>
