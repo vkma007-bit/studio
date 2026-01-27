@@ -75,7 +75,7 @@ function TemplateEditor() {
             <CardHeader>
                 <CardTitle>Template Viewer</CardTitle>
                 <CardDescription>
-                    Review pre-approved templates for WhatsApp and SMS outreach. Placeholders like '{{1}}' will be dynamically replaced with voter data.
+                    Review pre-approved templates for WhatsApp and SMS outreach. Placeholders like '{"{{...}}'}" will be dynamically replaced with voter data.
                 </CardDescription>
             </CardHeader>
             <CardContent>
