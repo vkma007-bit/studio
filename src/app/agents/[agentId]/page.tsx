@@ -73,7 +73,7 @@ export default function AgentPage() {
     <div className="container mx-auto p-4 md:p-8">
       <div className="mb-8">
         <Button asChild variant="ghost" className="mb-4 -ml-4">
-          <Link href="/">
+          <Link href="/directory">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Directory
           </Link>

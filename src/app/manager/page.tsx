@@ -172,7 +172,7 @@ export default function ManagerDashboardPage() {
                       </span>
                       <div className='flex items-center gap-2'>
                         <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                          <Link href={`/agents/${stat.id}`}>View Voters</Link>
+                          <Link href={`/agents/${stat.id}`} target="_blank" rel="noopener noreferrer">View Voters</Link>
                         </Button>
                         {stat.deviceLockActive && settings.isDeviceLockEnabled && (
                           <AlertDialog>

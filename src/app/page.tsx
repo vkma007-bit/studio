@@ -161,7 +161,7 @@ export default function HomePage() {
                                         <span className="font-medium">{agent.name}</span>
                                         <div className='flex items-center gap-2'>
                                             <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                                                <Link href={`/agents/${agent.id}`}>View Voters</Link>
+                                                <Link href={`/agents/${agent.id}`} target="_blank" rel="noopener noreferrer">View Voters</Link>
                                             </Button>
                                             <Badge variant={'secondary'}>
                                               {agent.stats?.totalVoters || 0} Voters
