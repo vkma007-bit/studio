@@ -17,7 +17,7 @@ export default function ReportsPage() {
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const [isExporting, setIsExporting] = useState(false);
+  const [exportingReport, setExportingReport] = useState<string | null>(null);
 
   const allowedRoles = ['admin', 'superadmin'];
 
@@ -47,26 +47,13 @@ export default function ReportsPage() {
     return isPrivileged;
   }
 
-  const handleExportLancoVoters = () => {
-    if (!voters) {
-      toast({ variant: 'destructive', title: 'No voters loaded' });
-      return;
-    }
-    setIsExporting(true);
-
-    const lancoRegex = /\b(lanco|lh|l\s*h)([-\s]?\d+)?\b/i;
-    const lancoVoters = voters.filter(voter => 
-        (voter.address && lancoRegex.test(voter.address)) || 
-        (voter.fullAddress && lancoRegex.test(voter.fullAddress))
-    );
-
-    if (lancoVoters.length === 0) {
-      toast({ title: 'No matching voters found', description: 'No voters found with "lanco" or "lh" in their address.' });
-      setIsExporting(false);
+  const exportData = (data: Voter[], reportName: string, fileName: string) => {
+    if (data.length === 0) {
+      toast({ title: 'No matching voters found', description: `No voters found for the ${reportName} report.` });
       return;
     }
     
-    const dataToExport = lancoVoters.map(v => ({
+    const dataToExport = data.map(v => ({
       'Part No': v.partNo,
       'Serial No': v.serialNo,
       'Name': v.name,
@@ -90,14 +77,48 @@ export default function ReportsPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'lanco-voters-report.csv');
+    link.setAttribute('download', fileName);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    toast({ title: 'Export Successful', description: `${lancoVoters.length} records exported.` });
-    setIsExporting(false);
+    toast({ title: 'Export Successful', description: `${data.length} records exported.` });
+  };
+  
+  const handleExportLancoVoters = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('lanco');
+
+    const lancoRegex = /\b(lanco|l\s?h|lh\s?\d+|lh-\d+)\b/i;
+    const lancoVoters = voters.filter(voter => 
+        (voter.address && lancoRegex.test(voter.address)) || 
+        (voter.fullAddress && lancoRegex.test(voter.fullAddress))
+    );
+    
+    exportData(lancoVoters, 'Lanco Voters', 'lanco-voters-report.csv');
+    setExportingReport(null);
+  };
+  
+  const handleExportMuslimVoters = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('muslims');
+
+    const muslimNameRegex = new RegExp('\\b(md\\.?|mohamm?ed|muhamm?ad|abd[ua]llah|abdul|bin|ibn|al-|el-)\\s\\w+|\\b\\w+\\s(uddin|ullah|ahmad|khan|ali|begum|baig)\\b', 'i');
+
+    const muslimVoters = voters.filter(voter => 
+        (voter.name && muslimNameRegex.test(voter.name)) || 
+        (voter.fatherName && muslimNameRegex.test(voter.fatherName))
+    );
+    
+    exportData(muslimVoters, 'Muslim Voters', 'muslim-voters-report.csv');
+    setExportingReport(null);
   };
 
   if (isRoleLoading || votersLoading || agentsLoading || !role || !allowedRoles.includes(role)) {
@@ -127,12 +148,24 @@ export default function ReportsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="mt-auto">
-              <Button onClick={handleExportLancoVoters} disabled={isExporting} className="w-full">
-                {isExporting ? 'Exporting...' : 'Export Lanco Voters'}
+              <Button onClick={handleExportLancoVoters} disabled={!!exportingReport} className="w-full">
+                {exportingReport === 'lanco' ? 'Exporting...' : 'Export Lanco Voters'}
               </Button>
             </CardContent>
           </Card>
-          {/* Other report cards can be added here */}
+          <Card className="flex flex-col">
+            <CardHeader>
+              <CardTitle className="text-lg">Muslim Names Report</CardTitle>
+              <CardDescription className="flex-grow">
+                Exports voters whose name or father's name matches common Muslim naming patterns.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="mt-auto">
+              <Button onClick={handleExportMuslimVoters} disabled={!!exportingReport} className="w-full">
+                {exportingReport === 'muslims' ? 'Exporting...' : 'Export Muslim Voters'}
+              </Button>
+            </CardContent>
+          </Card>
         </CardContent>
       </Card>
     </div>
