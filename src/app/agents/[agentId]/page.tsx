@@ -30,23 +30,23 @@ export default function AgentPage() {
   }, [isUserLoading, user, router]);
 
   const agentRef = useMemoFirebase(() => {
-    if (!firestore || !agentId) return null;
+    if (!firestore || !agentId || !user) return null;
     return doc(firestore, 'agents', agentId);
-  }, [firestore, agentId]);
+  }, [firestore, agentId, user]);
   
   const { data: agent, isLoading: isAgentLoading } = useDoc<Agent>(agentRef);
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !agentId) return null;
+    if (!firestore || !agentId || !user) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', '==', agentId));
-  }, [firestore, agentId]);
+  }, [firestore, agentId, user]);
   
   const { data: assignedVoters, isLoading: isVotersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore]);
+  }, [firestore, user]);
   const { data: agents, isLoading: isAgentsLoading } = useCollection<Agent>(agentsQuery);
 
   const filteredVoters = useMemo(() => {
