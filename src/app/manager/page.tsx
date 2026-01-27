@@ -9,12 +9,12 @@ import { useRouter } from 'next/navigation';
 import { Users, FileDiff, KeyRound } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/hooks/use-app-settings';
+import { AgentVotersDialog } from '@/components/agent-voters-dialog';
 
 
 const STATUS_ORDER: VoterStatus[] = [
@@ -171,9 +171,7 @@ export default function ManagerDashboardPage() {
                         {stat.name}
                       </span>
                       <div className='flex items-center gap-2'>
-                        <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
-                          <Link href={`/agents/${stat.id}`} target="_blank" rel="noopener noreferrer">View Voters</Link>
-                        </Button>
+                        <AgentVotersDialog agentId={stat.id} agentName={stat.name} />
                         {stat.deviceLockActive && settings.isDeviceLockEnabled && (
                           <AlertDialog>
                               <AlertDialogTrigger asChild>
