@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone, BarChart } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone, BarChart, FileSpreadsheet, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -59,6 +59,12 @@ export function Header() {
                 </Link>
                 <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Bulk Assign
+                </Link>
+                <Link href="/admin/reports" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Reports
+                </Link>
+                <Link href="/admin/community" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Community
                 </Link>
                 <Link href="/admin/bulk-phone-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Phone Upload
@@ -180,6 +186,12 @@ export function Header() {
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/reports"><FileSpreadsheet className="mr-2 h-4 w-4" />Reports</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/community"><MessageSquare className="mr-2 h-4 w-4" />Community</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-phone-upload"><Phone className="mr-2 h-4 w-4" />Phone Upload</Link>
