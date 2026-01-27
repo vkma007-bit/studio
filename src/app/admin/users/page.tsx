@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { collection, doc, writeBatch, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, query, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -204,10 +204,10 @@ export default function UserManagementPage() {
     if (!firestore) return;
     const agentRef = doc(firestore, 'agents', userToUnlock.id);
     try {
-        await updateDoc(agentRef, {
+        await setDoc(agentRef, {
             deviceId: null,
             deviceLockActive: false,
-        });
+        }, { merge: true });
         toast({
             title: 'Device Unlocked',
             description: `${userToUnlock.name} can now log in from a new device.`,
@@ -235,7 +235,7 @@ export default function UserManagementPage() {
 
     const agentRef = doc(firestore, 'agents', userToUpdate.id);
     try {
-      await updateDoc(agentRef, { deactivated: isDeactivated });
+      await setDoc(agentRef, { deactivated: isDeactivated }, { merge: true });
       toast({
         title: 'User Status Updated',
         description: `${userToUpdate.name} has been ${isDeactivated ? 'deactivated' : 'activated'}.`,
@@ -254,7 +254,7 @@ export default function UserManagementPage() {
     if (!firestore) return;
     const settingsRef = doc(firestore, 'settings', 'features');
     try {
-      await updateDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled });
+      await setDoc(settingsRef, { isVoterDirectoryEnabledForAgents: enabled }, { merge: true });
       toast({
         title: 'Setting Updated',
         description: `Agent access to voter directory has been ${enabled ? 'enabled' : 'disabled'}.`,
@@ -272,7 +272,7 @@ export default function UserManagementPage() {
     if (!firestore) return;
     const settingsRef = doc(firestore, 'settings', 'features');
     try {
-      await updateDoc(settingsRef, { isDeviceLockEnabled: enabled });
+      await setDoc(settingsRef, { isDeviceLockEnabled: enabled }, { merge: true });
       toast({
         title: 'Setting Updated',
         description: `Device lock feature has been ${enabled ? 'enabled' : 'disabled'}.`,
