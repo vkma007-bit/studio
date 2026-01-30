@@ -34,7 +34,7 @@ export default function SetupAccountPage() {
 
   useEffect(() => {
     if (!isUserLoading && !isRoleLoading && agentProfile && !agentProfile.requiresPasswordChange) {
-      router.push('/');
+      router.push('/dashboard');
     }
   }, [isUserLoading, isRoleLoading, agentProfile, router]);
 
@@ -100,7 +100,7 @@ export default function SetupAccountPage() {
         requiresPasswordChange: false,
       });
       toast({ title: 'Profile setup complete!' });
-      router.push('/');
+      router.push('/dashboard');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error saving profile', description: error.message });
     } finally {
@@ -147,7 +147,7 @@ export default function SetupAccountPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="photo">Profile Photo</Label>
-                <Input id="photo" type="file" accept="image/*" onChange={handlePhotoChange} disabled={isCompressing}/>
+                <Input id="photo" type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} disabled={isCompressing}/>
                 {isCompressing && <p className="text-sm text-muted-foreground">Compressing image...</p>}
               </div>
               {photoPreview && (

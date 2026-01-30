@@ -33,7 +33,7 @@ export default function UploadProfilePhotoPage() {
         router.push('/setup-account');
       } else if (agentProfile?.photoUrl) {
         // If they already have a photo, send them away
-        router.push('/');
+        router.push('/dashboard');
       }
     }
   }, [isUserLoading, isRoleLoading, user, agentProfile, router]);
@@ -78,7 +78,7 @@ export default function UploadProfilePhotoPage() {
         photoUrl: photoPreview,
       });
       toast({ title: 'Profile picture updated!' });
-      router.push('/');
+      router.push('/dashboard');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error saving profile', description: error.message });
     } finally {
@@ -87,7 +87,7 @@ export default function UploadProfilePhotoPage() {
   };
   
   const handleSkip = () => {
-    router.push('/');
+    router.push('/dashboard');
   }
 
   if (isUserLoading || isRoleLoading || (agentProfile && (agentProfile.photoUrl || agentProfile.requiresPasswordChange))) {

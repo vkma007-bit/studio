@@ -1,0 +1,26 @@
+{
+  "campaign-gallery-1": {
+    "src": "https://picsum.photos/seed/campaign1/800/600",
+    "hint": "campaign rally"
+  },
+  "campaign-gallery-2": {
+    "src": "https://picsum.photos/seed/campaign2/800/600",
+    "hint": "meeting people"
+  },
+  "campaign-gallery-3": {
+    "src": "https://picsum.photos/seed/campaign3/800/600",
+    "hint": "public speech"
+  },
+  "campaign-gallery-4": {
+    "src": "https://picsum.photos/seed/campaign4/800/600",
+    "hint": "community event"
+  },
+  "campaign-gallery-5": {
+    "src": "https://picsum.photos/seed/campaign5/800/600",
+    "hint": "shaking hands"
+  },
+  "campaign-gallery-6": {
+    "src": "https://picsum.photos/seed/campaign6/800/600",
+    "hint": "volunteers working"
+  }
+}

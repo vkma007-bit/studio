@@ -167,5 +167,14 @@ service cloud.firestore {
     match /campaign_settings/{providerId} {
       allow read, write: if isSuperAdmin() || isAdmin() || isCampaignManager();
     }
+
+    /**
+     * @description
+     * Rules for feedback. Anyone can submit feedback. No one can read/update/delete from the client.
+     */
+    match /feedback/{feedbackId} {
+      allow read, update, delete: if false;
+      allow create: if true;
+    }
   }
 }

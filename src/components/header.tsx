@@ -37,78 +37,52 @@ export function Header() {
             <span className="font-bold font-headline sm:inline-block">KLN campaign</span>
           </Link>
           <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
+             {user && (
+                <Link href="/dashboard" className="transition-colors hover:text-foreground/80 text-foreground font-semibold">
+                  Dashboard
+                </Link>
+            )}
             {showAdminNav && (
               <>
-                <Link href="/" className="transition-colors hover:text-foreground/80 text-foreground">
-                  Admin Dashboard
+                <Link href="/admin" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Admin
                 </Link>
                 <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Voter Directory
                 </Link>
-                 <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  My Voters
-                </Link>
-                <Link href="/admin/unassigned-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Unassigned Voters
-                </Link>
-                <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   User Management
                 </Link>
                 <Link href="/admin/analytics" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Analytics
                 </Link>
-                <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Bulk Assign
-                </Link>
-                <Link href="/admin/reports" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                 <Link href="/admin/reports" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Reports
                 </Link>
-                <Link href="/admin/community" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Community
-                </Link>
-                <Link href="/admin/bulk-phone-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Phone Upload
-                </Link>
-                {role === 'superadmin' && (
-                  <>
-                    <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                      Duplicate Voters
-                    </Link>
-                    <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                      Bulk Upload
-                    </Link>
-                    <Link href="/admin/bulk-delete" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                      Bulk Delete
-                    </Link>
-                  </>
-                )}
               </>
             )}
              {role === 'manager' && (
               <>
-                <Link href="/manager" className="transition-colors hover:text-foreground/80 text-foreground">
-                  Manager Dashboard
-                </Link>
-                <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  My Voters
-                </Link>
                 <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Voter Directory
                 </Link>
               </>
             )}
-            {role === 'agent' && (
-              <>
-                <Link href="/my-voters" className="transition-colors hover:text-foreground/80 text-foreground">
-                  My Dashboard
-                </Link>
-                {showDirectoryForAgent && (
-                  <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
+            {role === 'agent' && showDirectoryForAgent && (
+                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
                     Voter Directory
-                  </Link>
-                )}
-              </>
+                </Link>
             )}
+             {!user && (
+                <Link href="/#gallery" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Gallery
+                </Link>
+             )}
+             {!user && (
+                <Link href="/#feedback" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                  Feedback
+                </Link>
+             )}
           </nav>
         </div>
         <div className="flex flex-1 items-center justify-end gap-2">
@@ -164,16 +138,18 @@ export function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {user && (
+                <DropdownMenuItem asChild>
+                   <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+                </DropdownMenuItem>
+              )}
                {showAdminNav && (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href="/"><LayoutDashboard className="mr-2 h-4 w-4" />Admin Dashboard</Link>
+                    <Link href="/admin"><LayoutDashboard className="mr-2 h-4 w-4" />Admin Dashboard</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
                   </DropdownMenuItem>
                    <DropdownMenuItem asChild>
                     <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2 h-4 w-4" />Unassigned Voters</Link>
@@ -218,9 +194,6 @@ export function Header() {
                     <Link href="/manager"><LayoutDashboard className="mr-2 h-4 w-4" />Manager Dashboard</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/my-voters"><Users className="mr-2 h-4 w-4" />My Voters</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
                     <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
                   </DropdownMenuItem>
                    <DropdownMenuSeparator />
@@ -239,6 +212,16 @@ export function Header() {
                    <DropdownMenuSeparator />
                 </>
                )}
+                {!user && (
+                    <>
+                        <DropdownMenuItem asChild>
+                            <Link href="/#gallery">Gallery</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/#feedback">Feedback</Link>
+                        </DropdownMenuItem>
+                    </>
+                )}
             </DropdownMenuContent>
           </DropdownMenu>
           </div>

@@ -95,15 +95,8 @@ export default function LoginPage() {
             }
         }
         
-        // Redirect Logic
-        if (agentData.requiresPasswordChange) {
-          router.push('/setup-account');
-        } else if (!agentData.photoUrl) {
-          router.push('/upload-profile-photo');
-        } else {
-          toast({ title: 'Success', description: 'Logged in successfully!' });
-          router.push('/');
-        }
+        toast({ title: 'Success', description: 'Logged in successfully!' });
+        router.push('/dashboard');
       }
     } catch (error: any) {
       toast({

@@ -66,7 +66,8 @@
             "Supportive",
             "Not Supportive",
             "Coordination needed on the polling day",
-            "Polling Completed"
+            "Polling Completed",
+            "Absent vote"
           ]
         },
         "photoUrl": {
@@ -157,6 +158,32 @@
         "name",
         "email"
       ]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "type": "object",
+      "description": "Represents feedback submitted by a user from the campaign website.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the person submitting feedback."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email of the person submitting feedback."
+        },
+        "message": {
+          "type": "string",
+          "description": "The feedback message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the feedback was submitted."
+        }
+      },
+      "required": ["name", "email", "message", "createdAt"]
     }
   },
   "auth": {
@@ -272,6 +299,12 @@
         }
       },
       "description": "Stores API credentials for campaign messaging providers."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/Feedback"
+      },
+      "description": "Stores user-submitted feedback from the public campaign website."
     }
   }
 }
