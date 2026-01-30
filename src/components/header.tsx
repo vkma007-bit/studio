@@ -145,9 +145,15 @@ export function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {user && (
-                <DropdownMenuItem asChild>
-                   <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile"><UserCog className="mr-2 h-4 w-4" />Profile Settings</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
               )}
                {showAdminNav && (
                 <>
