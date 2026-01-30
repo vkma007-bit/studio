@@ -87,6 +87,7 @@ export default function UploadProfilePhotoPage() {
   };
   
   const handleSkip = () => {
+    sessionStorage.setItem('hasSkippedPhotoUpload', 'true');
     router.push('/dashboard');
   }
 

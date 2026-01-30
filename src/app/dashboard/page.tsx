@@ -11,11 +11,14 @@ export default function DashboardPage() {
     if (isUserLoading || isRoleLoading) {
       return; // Wait until loading is complete
     }
+    
+    const hasSkipped = sessionStorage.getItem('hasSkippedPhotoUpload') === 'true';
+
     if (!user) {
       router.replace('/login');
     } else if (agentProfile?.requiresPasswordChange) {
       router.replace('/setup-account');
-    } else if (agentProfile && !agentProfile.photoUrl) {
+    } else if (agentProfile && !agentProfile.photoUrl && !hasSkipped) {
       router.replace('/upload-profile-photo');
     } else if (role === 'admin' || role === 'superadmin') {
       router.replace('/admin');
