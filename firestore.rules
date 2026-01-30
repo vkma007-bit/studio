@@ -148,15 +148,24 @@ service cloud.firestore {
       allow list: if isSuperAdmin() || isAdmin();
       allow create, update, delete: if isSuperAdmin() || isAdmin();
     }
-
+    
+    /**
+     * @description
+     * Rules for the `campaign_gallery` collection.
+     * Publicly readable, but only admins/superadmins can write/delete.
+     */
+    match /campaign_gallery/{imageId} {
+      allow read: if true;
+      allow write, delete: if isSuperAdmin() || isAdmin();
+    }
 
      /**
      * @description
      * Rules for the `settings` collection.
-     * All signed-in users can read settings. Only admins/superadmins can modify them.
+     * Publicly readable. Only admins/superadmins can modify them.
      */
     match /settings/{settingId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow write: if isSuperAdmin() || isAdmin();
     }
 

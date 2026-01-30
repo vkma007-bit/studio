@@ -184,6 +184,23 @@
         }
       },
       "required": ["name", "email", "message", "createdAt"]
+    },
+    "GalleryImage": {
+      "title": "Gallery Image",
+      "type": "object",
+      "description": "An image for the public campaign gallery.",
+      "properties": {
+        "imageUrl": {
+          "type": "string",
+          "description": "Data URL of the gallery image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp for ordering."
+        }
+      },
+      "required": ["imageUrl", "createdAt"]
     }
   },
   "auth": {
@@ -264,11 +281,23 @@
       "schema": {
         "title": "Application Settings",
         "type": "object",
-        "description": "Stores global application feature flags.",
+        "description": "Stores global application feature flags and site settings.",
         "properties": {
           "isDeviceLockEnabled": {
             "type": "boolean",
             "description": "If true, agent accounts are locked to the first device they use to log in."
+          },
+          "youtubeUrl": {
+            "type": "string",
+            "description": "URL for the campaign's YouTube channel."
+          },
+          "instagramUrl": {
+            "type": "string",
+            "description": "URL for the campaign's Instagram profile."
+          },
+          "facebookUrl": {
+            "type": "string",
+            "description": "URL for the campaign's Facebook page."
           }
         }
       },
@@ -305,6 +334,12 @@
         "$ref": "#/entities/Feedback"
       },
       "description": "Stores user-submitted feedback from the public campaign website."
+    },
+    "/campaign_gallery/{imageId}": {
+      "schema": {
+        "$ref": "#/entities/GalleryImage"
+      },
+      "description": "Stores images for the public campaign website gallery and slideshow."
     }
   }
 }
