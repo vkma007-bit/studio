@@ -102,6 +102,126 @@ export default function ReportsPage() {
     exportData(lancoVoters, 'Lanco Voters', 'lanco-voters-report.csv');
     setExportingReport(null);
   };
+
+  const handleExportMyHomeAvatar = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('my-home-avatar');
+    const keywordRegex = /My Home Avatar/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'My Home Avatar', 'my-home-avatar-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportPrestigeHighFields = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('prestige-high-fields');
+    const keywordRegex = /Prestige High Fields/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Prestige High Fields', 'prestige-high-fields-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportLansumEtania = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('lansum-etania');
+    const keywordRegex = /Lansum Etania/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Lansum Etania', 'lansum-etania-report.csv');
+    setExportingReport(null);
+  };
+  
+  const handleExportHallmarkSilvanus = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('hallmark-silvanus');
+    const keywordRegex = /Hallmark Silvanus/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Hallmark Silvanus', 'hallmark-silvanus-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportHallmarkTranquil = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('hallmark-tranquil');
+    const keywordRegex = /Hallmark Tranquil/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Hallmark Tranquil', 'hallmark-tranquil-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportHallmarkPrimera = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('hallmark-primera');
+    const keywordRegex = /Hallmark Primera/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Hallmark Primera', 'hallmark-primera-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportFortuneGreenHomes = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('fortune-green-homes');
+    const keywordRegex = /Fortune Green Homes/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Fortune Green Homes', 'fortune-green-homes-report.csv');
+    setExportingReport(null);
+  };
+
+  const handleExportAparnaWestside = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('aparna-westside');
+    const keywordRegex = /Aparna Westside/i;
+    const filteredVoters = voters.filter(voter => 
+        (voter.address && keywordRegex.test(voter.address)) || 
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+    );
+    exportData(filteredVoters, 'Aparna Westside', 'aparna-westside-report.csv');
+    setExportingReport(null);
+  };
   
   const handleExportMuslimVoters = () => {
     if (!voters) {
@@ -181,17 +301,105 @@ export default function ReportsPage() {
             <CardTitle>Gated Communities</CardTitle>
             <CardDescription>Reports for specific gated communities based on address.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <Card className="flex flex-col">
               <CardHeader>
                 <CardTitle className="text-lg">Lanco Voters Report</CardTitle>
                 <CardDescription className="flex-grow">
-                  Exports a list of all voters whose address contains "Lanco", "LH", or similar variations. This is useful for identifying voters in a specific residential area.
+                  Exports a list of all voters whose address contains "Lanco", "LH", or similar variations.
                 </CardDescription>
               </CardHeader>
               <CardContent className="mt-auto">
                 <Button onClick={handleExportLancoVoters} disabled={!!exportingReport} className="w-full">
                   {exportingReport === 'lanco' ? 'Exporting...' : 'Export Lanco Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">My Home Avatar Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "My Home Avatar" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportMyHomeAvatar} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'my-home-avatar' ? 'Exporting...' : 'Export My Home Avatar'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Prestige High Fields Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Prestige High Fields" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportPrestigeHighFields} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'prestige-high-fields' ? 'Exporting...' : 'Export Prestige High Fields'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Lansum Etania Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Lansum Etania" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportLansumEtania} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'lansum-etania' ? 'Exporting...' : 'Export Lansum Etania'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Hallmark Silvanus Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Hallmark Silvanus" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportHallmarkSilvanus} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'hallmark-silvanus' ? 'Exporting...' : 'Export Hallmark Silvanus'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Hallmark Tranquil Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Hallmark Tranquil" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportHallmarkTranquil} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'hallmark-tranquil' ? 'Exporting...' : 'Export Hallmark Tranquil'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Hallmark Primera Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Hallmark Primera" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportHallmarkPrimera} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'hallmark-primera' ? 'Exporting...' : 'Export Hallmark Primera'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Fortune Green Homes Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Fortune Green Homes" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportFortuneGreenHomes} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'fortune-green-homes' ? 'Exporting...' : 'Export Fortune Green Homes'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Aparna Westside Report</CardTitle>
+                <CardDescription className="flex-grow">Exports voters with "Aparna Westside" in their address.</CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportAparnaWestside} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'aparna-westside' ? 'Exporting...' : 'Export Aparna Westside'}
                 </Button>
               </CardContent>
             </Card>
