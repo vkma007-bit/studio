@@ -165,73 +165,87 @@ export default function ReportsPage() {
 
   return (
     <div className="container mx-auto p-4 md:p-8">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <FileSpreadsheet className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <CardTitle>Export Reports</CardTitle>
-              <CardDescription>Generate and download specific voter reports in CSV format.</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="text-lg">Lanco Voters Report</CardTitle>
-              <CardDescription className="flex-grow">
-                Exports a list of all voters whose address contains "Lanco", "LH", or similar variations. This is useful for identifying voters in a specific residential area.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Button onClick={handleExportLancoVoters} disabled={!!exportingReport} className="w-full">
-                {exportingReport === 'lanco' ? 'Exporting...' : 'Export Lanco Voters'}
-              </Button>
-            </CardContent>
-          </Card>
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="text-lg">Muslim Names Report</CardTitle>
-              <CardDescription className="flex-grow">
-                Exports voters whose name or father's name matches common Muslim naming patterns.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Button onClick={handleExportMuslimVoters} disabled={!!exportingReport} className="w-full">
-                {exportingReport === 'muslims' ? 'Exporting...' : 'Export Muslim Voters'}
-              </Button>
-            </CardContent>
-          </Card>
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="text-lg">Reddy Report</CardTitle>
-              <CardDescription className="flex-grow">
-                Exports voters whose name or father's name contains "Reddy".
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Button onClick={handleExportReddyVoters} disabled={!!exportingReport} className="w-full">
-                {exportingReport === 'reddy' ? 'Exporting...' : 'Export Reddy Voters'}
-              </Button>
-            </CardContent>
-          </Card>
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="text-lg">Kamma Report</CardTitle>
-              <CardDescription className="flex-grow">
-                Exports voters whose name or father's name matches Kamma community surnames or common associated names.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto">
-              <Button onClick={handleExportKammaVoters} disabled={!!exportingReport} className="w-full">
-                {exportingReport === 'kamma' ? 'Exporting...' : 'Export Kamma Voters'}
-              </Button>
-            </CardContent>
-          </Card>
-        </CardContent>
-      </Card>
+      <div className="flex items-center gap-3 mb-8">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <FileSpreadsheet className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-3xl font-bold">Export Reports</h1>
+          <p className="text-muted-foreground">Generate and download specific voter reports in CSV format.</p>
+        </div>
+      </div>
+
+      <div className="space-y-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Gated Communities</CardTitle>
+            <CardDescription>Reports for specific gated communities based on address.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Lanco Voters Report</CardTitle>
+                <CardDescription className="flex-grow">
+                  Exports a list of all voters whose address contains "Lanco", "LH", or similar variations. This is useful for identifying voters in a specific residential area.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportLancoVoters} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'lanco' ? 'Exporting...' : 'Export Lanco Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Community/Caste Reports</CardTitle>
+            <CardDescription>Reports based on voter name or father's name analysis.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Muslim Names Report</CardTitle>
+                <CardDescription className="flex-grow">
+                  Exports voters whose name or father's name matches common Muslim naming patterns.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportMuslimVoters} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'muslims' ? 'Exporting...' : 'Export Muslim Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Reddy Report</CardTitle>
+                <CardDescription className="flex-grow">
+                  Exports voters whose name or father's name contains "Reddy".
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportReddyVoters} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'reddy' ? 'Exporting...' : 'Export Reddy Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Kamma Report</CardTitle>
+                <CardDescription className="flex-grow">
+                  Exports voters whose name or father's name matches Kamma community surnames or common associated names.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportKammaVoters} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'kamma' ? 'Exporting...' : 'Export Kamma Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
