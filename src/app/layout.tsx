@@ -24,7 +24,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap"
           rel="stylesheet"
         />
-        <meta name="theme-color" content="#3C4CAD" />
+        <meta name="theme-color" content="#101426" />
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>

@@ -112,9 +112,6 @@ export default function CampaignPage() {
             <p className="mt-4 text-lg md:text-xl text-white/90 drop-shadow-md max-w-3xl mx-auto">
               We are committed to building a stronger, more prosperous community for everyone. Your support can make a difference.
             </p>
-            <Button asChild size="lg" className="mt-8">
-              <Link href="/login">Agent Login</Link>
-            </Button>
           </div>
         </section>
 
