@@ -319,7 +319,7 @@ export default function ReportsPage() {
     }
     setExportingReport('common-names');
 
-    const commonNames = ['venkat', 'lakshmi', 'rao', 'srinu', 'srinivas', 'kumar', 'laxmi', 'sandhya', 'keerthi'];
+    const commonNames = ['venkat', 'lakshmi', 'rao', 'srinu', 'srinivas', 'kumar', 'laxmi', 'sandhya', 'keerthi', 'sneha', 'tulasi', 'sunitha', 'manideep', 'bhargavi', 'mounika'];
     const commonNamesRegex = new RegExp(`\\b(${commonNames.join('|')})\\b`, 'i');
 
     const commonNamesVoters = voters.filter(voter => 
