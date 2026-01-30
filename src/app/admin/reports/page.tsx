@@ -297,13 +297,15 @@ export default function ReportsPage() {
     }
     setExportingReport('kamma');
 
-    const kammaRegex = new RegExp('\\b(Adusumilli|Akkineni|Alapati|Atluri|Bollineni|Chalasani|Cherukuri|Chigurupati|Chittineni|Chowdar[yu]|Daggubati|Dandamudi|Duggirala|Gogineni|Gummadi|Jagarlamudi|Kamineni|Kanneganti|Katragadda|Kodali|Koganti|Kolla|Kommineni|Mullapudi|Nannapaneni|Nandamuri|Nara|Parvathaneni|Pemmasani|Potluri|Ramineeni|Ravella|Tummala|Vasireddy|Yalamanchili|Yarlagadda|\\w{3,}(neni|mudi|pudi|milli|gadda|palli|palla|uri))\\b', 'i');
-    const commonNamesRegex = /\b(rao|venkat|lakshmi|laxmi)\b/i;
+    const kammaSurnames = [
+      'Abbineni', 'Abburi', 'Achanta', 'Adusumilli', 'Akkineni', 'Alapati', 'Alluri', 'Anumolu', 'Appasani', 'Arekapudi', 'Atluri', 'Attaluri', 'Avula', 'Balina', 'Balineni', 'Balusu', 'Bandaru', 'Bandlamudi', 'Bapatla', 'Bellamkonda', 'Bobba', 'Chalasani', 'Challagundla', 'Chaparala', 'Chennupati', 'Cherukuri', 'Chigurupati', 'Chirumamilla', 'Chittineni', 'Chowdary', 'Daggubati', 'Damacherla', 'Dammalapati', 'Dandamudi', 'Devineni', 'Gadde', 'Galla', 'Gangineni', 'Ganne', 'Garapati', 'Garikapati', 'Gavini', 'Gogineni', 'Goli', 'Guntupalli', 'Gurram', 'Guthikonda', 'Inavolu', 'Inturi', 'Jagarlamudi', 'Jampala', 'Jonnalagadda', 'Kadiyala', 'Kakani', 'Kakarla', 'Kakollu', 'Kakumanu', 'Kalagara', 'Kamepalli', 'Kamineni', 'Kanagala', 'Kanakamedala', 'Kanneganti', 'Kantamneni', 'Kantamaneni', 'Kanumuri', 'Karumanchi', 'Katragadda', 'Kavuru', 'Kaza', 'Kilaru', 'Kodali', 'Koduru', 'Koganti', 'Kolla', 'Kommineni', 'Koneru', 'Kosaraju', 'Lagadapati', 'Madala', 'Maganti', 'Malineni', 'Malyala', 'Mandava', 'Mullapudi', 'Musunuru', 'Myneni', 'Nadendla', 'Nandamuri', 'Nimmagadda', 'Padmanabhuni', 'Paladugu', 'Paruchuri', 'Patibandla', 'Pemmasani', 'Pinnamaneni', 'Potluri', 'Rama', 'Ramineni', 'Ravella', 'Rayapati', 'Samineni', 'Sayapaneni', 'Talluri', 'Thotakura', 'Vallabhaneni', 'Vasireddy', 'Veeramachaneni', 'Venigalla', 'Yaragadda', 'Yarlagadda', 'Yelamanchili', 'kamma', 'chundru', 'marni', 'naidu'
+    ];
+    const kammaRegex = new RegExp(`\\b(${kammaSurnames.join('|')})\\b`, 'i');
 
     const kammaVoters = voters.filter(voter => {
         const name = voter.name || '';
         const fatherName = voter.fatherName || '';
-        return kammaRegex.test(name) || kammaRegex.test(fatherName) || commonNamesRegex.test(name) || commonNamesRegex.test(fatherName);
+        return kammaRegex.test(name) || kammaRegex.test(fatherName);
     });
     
     exportData(kammaVoters, 'Kamma Voters', 'kamma-voters-report.csv');
@@ -490,7 +492,7 @@ export default function ReportsPage() {
               <CardHeader>
                 <CardTitle className="text-lg">Kamma Report</CardTitle>
                 <CardDescription className="flex-grow">
-                  Exports voters whose name or father's name matches Kamma community surnames or common associated names.
+                  Exports voters whose name or father's name matches an extensive list of Kamma community surnames.
                 </CardDescription>
               </CardHeader>
               <CardContent className="mt-auto">
