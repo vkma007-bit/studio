@@ -36,6 +36,7 @@ const STATUS_COLORS: { [key in VoterStatus]: string } = {
   "Not Supportive": "hsl(var(--destructive))",
   "Coordination needed on the polling day": "hsl(var(--accent))",
   "Polling Completed": "hsl(var(--primary))",
+  "Absent vote": "hsl(var(--muted-foreground))",
 };
 
 

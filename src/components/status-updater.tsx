@@ -27,7 +27,8 @@ const STATUS_OPTIONS: VoterStatus[] = [
     "Supportive",
     "Not Supportive",
     "Coordination needed on the polling day",
-    "Polling Completed"
+    "Polling Completed",
+    "Absent vote"
 ];
 
 const getBadgeClass = (s: VoterStatus) => {
@@ -48,6 +49,8 @@ const getBadgeClass = (s: VoterStatus) => {
         return 'bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:text-yellow-300 dark:border-yellow-800/80';
       case 'Polling Completed':
           return 'bg-purple-100 text-purple-800 border-purple-200 hover:bg-purple-200 dark:bg-purple-900/50 dark:text-purple-300 dark:border-purple-800/80';
+      case 'Absent vote':
+          return 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200 dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700/80';
       default:
         return '';
     }

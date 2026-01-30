@@ -16,7 +16,7 @@ import { PhotoViewerDialog } from '@/components/photo-viewer-dialog';
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Identified", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
-    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
+    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed", "Absent vote"
 ];
 
 export default function HomePage() {

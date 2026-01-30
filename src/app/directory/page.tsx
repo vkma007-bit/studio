@@ -26,7 +26,8 @@ const STATUS_OPTIONS: VoterStatus[] = [
     "Supportive",
     "Not Supportive",
     "Coordination needed on the polling day",
-    "Polling Completed"
+    "Polling Completed",
+    "Absent vote"
 ];
 
 
