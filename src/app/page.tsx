@@ -71,7 +71,7 @@ export default function CampaignPage() {
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative w-full h-[60vh] md:h-[80vh] bg-primary/10 text-center flex items-center justify-center overflow-hidden">
+        <section className="relative w-full h-[60vh] md:h-[80vh] bg-primary text-center flex items-center justify-center overflow-hidden">
           {galleryLoading && (
             <Skeleton className="w-full h-full" />
           )}
