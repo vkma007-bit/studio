@@ -139,6 +139,26 @@ export default function ReportsPage() {
     setExportingReport(null);
   };
 
+  const handleExportKammaVoters = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('kamma');
+
+    const kammaRegex = new RegExp('\\b(Adusumilli|Akkineni|Alapati|Atluri|Bollineni|Chalasani|Cherukuri|Chigurupati|Chittineni|Chowdar[yu]|Daggubati|Dandamudi|Duggirala|Gogineni|Gummadi|Jagarlamudi|Kamineni|Kanneganti|Katragadda|Kodali|Koganti|Kolla|Kommineni|Mullapudi|Nannapaneni|Nandamuri|Nara|Parvathaneni|Pemmasani|Potluri|Ramineeni|Ravella|Tummala|Vasireddy|Yalamanchili|Yarlagadda|\\w{3,}(neni|mudi|pudi|milli|gadda|palli|palla|uri))\\b', 'i');
+    const commonNamesRegex = /\b(rao|venkat|lakshmi|laxmi)\b/i;
+
+    const kammaVoters = voters.filter(voter => {
+        const name = voter.name || '';
+        const fatherName = voter.fatherName || '';
+        return kammaRegex.test(name) || kammaRegex.test(fatherName) || commonNamesRegex.test(name) || commonNamesRegex.test(fatherName);
+    });
+    
+    exportData(kammaVoters, 'Kamma Voters', 'kamma-voters-report.csv');
+    setExportingReport(null);
+  };
+
   if (isRoleLoading || votersLoading || agentsLoading || !role || !allowedRoles.includes(role)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
@@ -194,6 +214,19 @@ export default function ReportsPage() {
             <CardContent className="mt-auto">
               <Button onClick={handleExportReddyVoters} disabled={!!exportingReport} className="w-full">
                 {exportingReport === 'reddy' ? 'Exporting...' : 'Export Reddy Voters'}
+              </Button>
+            </CardContent>
+          </Card>
+          <Card className="flex flex-col">
+            <CardHeader>
+              <CardTitle className="text-lg">Kamma Report</CardTitle>
+              <CardDescription className="flex-grow">
+                Exports voters whose name or father's name matches Kamma community surnames or common associated names.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="mt-auto">
+              <Button onClick={handleExportKammaVoters} disabled={!!exportingReport} className="w-full">
+                {exportingReport === 'kamma' ? 'Exporting...' : 'Export Kamma Voters'}
               </Button>
             </CardContent>
           </Card>
