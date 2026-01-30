@@ -69,6 +69,9 @@ export default function BulkAssignPage() {
     
     // Then filter the sorted list
     return dataToSort.filter((voter) => {
+        if (searchField === 'partNo' || searchField === 'serialNo') {
+            return String(voter[searchField] || '') === searchTerm.trim();
+        }
         const value = voter[searchField];
         if (value) {
             return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());

@@ -47,6 +47,9 @@ export function AgentVotersDialog({ agentId, agentName }: AgentVotersDialogProps
     if (!assignedVoters) return [];
     if (!searchTerm.trim()) return assignedVoters;
     return assignedVoters.filter((voter) => {
+        if (searchField === 'partNo' || searchField === 'serialNo') {
+            return String(voter[searchField] || '') === searchTerm.trim();
+        }
         const value = voter[searchField];
         if (value) {
             return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());

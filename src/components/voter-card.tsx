@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { PhotoViewerDialog } from './photo-viewer-dialog';
 
 type VoterCardProps = {
   voter: Voter;
@@ -107,13 +108,15 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="flex flex-row items-start gap-4 p-4 bg-card/50">
-        <Avatar className="h-12 w-12 border-2 border-primary/20 relative flex-shrink-0">
-          {voter.photoUrl && canSeeContactInfo ? (
-            <Image src={voter.photoUrl} alt={voter.name} fill className="object-cover rounded-full" sizes='48px' />
-          ) : (
-            <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>
-          )}
-        </Avatar>
+        <PhotoViewerDialog photoUrl={canSeeContactInfo ? voter.photoUrl : null} name={voter.name}>
+          <Avatar className="h-12 w-12 border-2 border-primary/20 relative flex-shrink-0">
+            {voter.photoUrl && canSeeContactInfo ? (
+              <Image src={voter.photoUrl} alt={voter.name} fill className="object-cover rounded-full" sizes='48px' />
+            ) : (
+              <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>
+            )}
+          </Avatar>
+        </PhotoViewerDialog>
         <div className="w-full overflow-hidden">
           <CardTitle className="font-headline text-lg truncate">{voter.name}</CardTitle>
           <p className="text-sm text-muted-foreground truncate">s/o {voter.fatherName}</p>

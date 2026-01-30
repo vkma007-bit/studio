@@ -93,6 +93,9 @@ export default function MyVotersPage() {
     }
 
     return statusFiltered.filter((voter) => {
+        if (searchField === 'partNo' || searchField === 'serialNo') {
+            return String(voter[searchField] || '') === searchTerm.trim();
+        }
         const valueToSearch = voter[searchField];
         if (valueToSearch) {
             return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
