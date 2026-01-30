@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, FileDiff, Trash2, PhoneOff, Phone, BarChart, FileSpreadsheet, MessageSquare, GalleryVertical, Link2, Menu, Database, ChevronDown } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, FileDiff, Trash2, PhoneOff, Phone, BarChart, FileSpreadsheet, GalleryVertical, Link2, Menu, Database, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -23,9 +23,10 @@ function DesktopNav() {
   const { role } = useAuthRole();
   const showAdminNav = role === 'admin' || role === 'superadmin';
 
+  if (!showAdminNav) return null;
+
   return (
     <nav className="hidden items-center space-x-1 text-sm font-medium md:flex">
-      {showAdminNav ? (
         <>
           <Button variant="ghost" size="sm" asChild>
              <Link href="/admin">Admin</Link>
@@ -51,7 +52,7 @@ function DesktopNav() {
               <DropdownMenuItem asChild>
                 <Link href="/admin/bulk-phone-upload"><Phone className="mr-2" />Phone Upload</Link>
               </DropdownMenuItem>
-              {role === 'superadmin' ? (
+              {role === 'superadmin' && (
                 <>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-upload"><UploadCloud className="mr-2" />Bulk Upload</Link>
@@ -60,7 +61,7 @@ function DesktopNav() {
                     <Link href="/admin/bulk-delete"><Trash2 className="mr-2" />Bulk Delete</Link>
                   </DropdownMenuItem>
                 </>
-              ) : null}
+               )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -78,11 +79,11 @@ function DesktopNav() {
               <DropdownMenuItem asChild>
                 <Link href="/admin/reports"><FileSpreadsheet className="mr-2" />Export Reports</Link>
               </DropdownMenuItem>
-              {role === 'superadmin' ? (
+              {role === 'superadmin' && (
                  <DropdownMenuItem asChild>
                   <Link href="/admin/duplicate-voters"><FileDiff className="mr-2 h-4 w-4" />Duplicate Voters</Link>
                 </DropdownMenuItem>
-              ): null}
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -106,7 +107,6 @@ function DesktopNav() {
             </DropdownMenuContent>
           </DropdownMenu>
         </>
-      ) : null}
     </nav>
   );
 }
@@ -115,7 +115,6 @@ function MobileNav() {
   const { role } = useAuthRole();
   const showAdminNav = role === 'admin' || role === 'superadmin';
   const showManagerNav = role === 'manager';
-  const showAgentNav = role === 'agent';
 
   return (
     <DropdownMenu>
@@ -134,7 +133,7 @@ function MobileNav() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
 
-        {showAdminNav ? (
+        {showAdminNav && (
           <>
             <DropdownMenuItem asChild>
               <Link href="/admin"><LayoutDashboard className="mr-2" />Admin Dashboard</Link>
@@ -148,15 +147,15 @@ function MobileNav() {
               <DropdownMenuPortal>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-assign"><UserPlus className="mr-2" />Bulk Assign</Link>
+                    <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2" />Unassigned</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2" />Unassigned</Link>
+                    <Link href="/admin/bulk-assign"><UserPlus className="mr-2" />Bulk Assign</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-phone-upload"><Phone className="mr-2" />Phone Upload</Link>
                   </DropdownMenuItem>
-                  {role === 'superadmin' ? (
+                  {role === 'superadmin' && (
                     <>
                       <DropdownMenuItem asChild>
                         <Link href="/admin/bulk-upload"><UploadCloud className="mr-2" />Bulk Upload</Link>
@@ -165,7 +164,7 @@ function MobileNav() {
                         <Link href="/admin/bulk-delete"><Trash2 className="mr-2" />Bulk Delete</Link>
                       </DropdownMenuItem>
                     </>
-                  ) : null}
+                  )}
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
@@ -180,11 +179,11 @@ function MobileNav() {
                    <DropdownMenuItem asChild>
                     <Link href="/admin/reports"><FileSpreadsheet className="mr-2" />Export Reports</Link>
                   </DropdownMenuItem>
-                  {role === 'superadmin' ? (
+                  {role === 'superadmin' && (
                     <DropdownMenuItem asChild>
                       <Link href="/admin/duplicate-voters"><FileDiff className="mr-2" />Duplicate Voters</Link>
                     </DropdownMenuItem>
-                  ) : null}
+                  )}
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
@@ -208,9 +207,9 @@ function MobileNav() {
 
             <DropdownMenuSeparator />
           </>
-        ) : null}
+        )}
         
-        {showManagerNav ? (
+        {showManagerNav && (
           <>
              <DropdownMenuItem asChild>
               <Link href="/manager"><LayoutDashboard className="mr-2" />Manager Dashboard</Link>
@@ -220,7 +219,7 @@ function MobileNav() {
             </DropdownMenuItem>
              <DropdownMenuSeparator />
           </>
-        ): null}
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -234,7 +233,7 @@ export function Header() {
   
   const handleLogout = async () => {
     await signOut(auth);
-    router.push('/login');
+    router.push('/');
   };
 
   return (
@@ -248,8 +247,8 @@ export function Header() {
           <DesktopNav />
         </div>
         <div className="flex flex-1 items-center justify-end gap-2">
-          {!isUserLoading && (
-            user ? (
+          {!isUserLoading &&
+            (user ? (
               <Button onClick={handleLogout} variant="ghost" size="sm">
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
@@ -261,8 +260,7 @@ export function Header() {
                   Login
                 </Link>
               </Button>
-            )
-          )}
+            ))}
           <MobileNav />
         </div>
       </div>
