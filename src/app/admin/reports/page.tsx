@@ -312,6 +312,25 @@ export default function ReportsPage() {
     setExportingReport(null);
   };
 
+  const handleExportCommonNames = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'No voters loaded' });
+      return;
+    }
+    setExportingReport('common-names');
+
+    const commonNames = ['venkat', 'lakshmi', 'rao', 'srinu', 'srinivas', 'kumar', 'laxmi', 'sandhya', 'keerthi'];
+    const commonNamesRegex = new RegExp(`\\b(${commonNames.join('|')})\\b`, 'i');
+
+    const commonNamesVoters = voters.filter(voter => 
+        (voter.name && commonNamesRegex.test(voter.name)) || 
+        (voter.fatherName && commonNamesRegex.test(voter.fatherName))
+    );
+    
+    exportData(commonNamesVoters, 'Common Names Voters', 'common-names-voters-report.csv');
+    setExportingReport(null);
+  };
+
   if (isRoleLoading || votersLoading || agentsLoading || !role || !allowedRoles.includes(role)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
@@ -498,6 +517,19 @@ export default function ReportsPage() {
               <CardContent className="mt-auto">
                 <Button onClick={handleExportKammaVoters} disabled={!!exportingReport} className="w-full">
                   {exportingReport === 'kamma' ? 'Exporting...' : 'Export Kamma Voters'}
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="text-lg">Common Names Report</CardTitle>
+                <CardDescription className="flex-grow">
+                  Exports voters whose name or father's name contains common names like Venkat, Lakshmi, Rao, etc.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button onClick={handleExportCommonNames} disabled={!!exportingReport} className="w-full">
+                  {exportingReport === 'common-names' ? 'Exporting...' : 'Export Common Names'}
                 </Button>
               </CardContent>
             </Card>
