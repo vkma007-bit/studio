@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone, BarChart, FileSpreadsheet, MessageSquare, GalleryVertical, Link2 } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, FileDiff, Trash2, PhoneOff, Phone, BarChart, FileSpreadsheet, MessageSquare, GalleryVertical, Link2, Menu, Database, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,14 +9,226 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
+function DesktopNav() {
+  const { role } = useAuthRole();
+  const showAdminNav = role === 'admin' || role === 'superadmin';
+
+  return (
+    <nav className="hidden items-center space-x-1 text-sm font-medium md:flex">
+      {showAdminNav ? (
+        <>
+          <Button variant="ghost" size="sm" asChild>
+             <Link href="/admin">Admin</Link>
+          </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/directory">Voter Directory</Link>
+          </Button>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                Data Tools
+                <ChevronDown className="ml-1 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+               <DropdownMenuItem asChild>
+                <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2" />Unassigned Voters</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/admin/bulk-assign"><UserPlus className="mr-2" />Bulk Assign</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/admin/bulk-phone-upload"><Phone className="mr-2" />Phone Upload</Link>
+              </DropdownMenuItem>
+              {role === 'superadmin' ? (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-upload"><UploadCloud className="mr-2" />Bulk Upload</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-delete"><Trash2 className="mr-2" />Bulk Delete</Link>
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                Reports
+                <ChevronDown className="ml-1 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem asChild>
+                <Link href="/admin/analytics"><BarChart className="mr-2" />Analytics</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/admin/reports"><FileSpreadsheet className="mr-2" />Export Reports</Link>
+              </DropdownMenuItem>
+              {role === 'superadmin' ? (
+                 <DropdownMenuItem asChild>
+                  <Link href="/admin/duplicate-voters"><FileDiff className="mr-2 h-4 w-4" />Duplicate Voters</Link>
+                </DropdownMenuItem>
+              ): null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                Site
+                <ChevronDown className="ml-1 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+               <DropdownMenuItem asChild>
+                  <Link href="/admin/users"><UserCog className="mr-2" />User Management</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/site-settings"><Link2 className="mr-2" />Site Settings</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/gallery"><GalleryVertical className="mr-2" />Gallery</Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      ) : null}
+    </nav>
+  );
+}
+
+function MobileNav() {
+  const { role } = useAuthRole();
+  const showAdminNav = role === 'admin' || role === 'superadmin';
+  const showManagerNav = role === 'manager';
+  const showAgentNav = role === 'agent';
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="md:hidden">
+          <Menu className="h-5 w-5" />
+          <span className="sr-only">Toggle Menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard"><LayoutDashboard className="mr-2" />Dashboard</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/profile"><UserCog className="mr-2" />Profile Settings</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+
+        {showAdminNav ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/admin"><LayoutDashboard className="mr-2" />Admin Dashboard</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/directory"><Users className="mr-2" />Voter Directory</Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger><Database className="mr-2" />Data Tools</DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-assign"><UserPlus className="mr-2" />Bulk Assign</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2" />Unassigned</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/bulk-phone-upload"><Phone className="mr-2" />Phone Upload</Link>
+                  </DropdownMenuItem>
+                  {role === 'superadmin' ? (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/bulk-upload"><UploadCloud className="mr-2" />Bulk Upload</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/bulk-delete"><Trash2 className="mr-2" />Bulk Delete</Link>
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger><BarChart className="mr-2" />Reports</DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/analytics"><BarChart className="mr-2" />Analytics</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/reports"><FileSpreadsheet className="mr-2" />Export Reports</Link>
+                  </DropdownMenuItem>
+                  {role === 'superadmin' ? (
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/duplicate-voters"><FileDiff className="mr-2" />Duplicate Voters</Link>
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger><UserCog className="mr-2" />Site</DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent>
+                   <DropdownMenuItem asChild>
+                    <Link href="/admin/users"><UserCog className="mr-2" />User Management</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/site-settings"><Link2 className="mr-2" />Site Settings</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/gallery"><GalleryVertical className="mr-2" />Gallery</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
+        
+        {showManagerNav ? (
+          <>
+             <DropdownMenuItem asChild>
+              <Link href="/manager"><LayoutDashboard className="mr-2" />Manager Dashboard</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/directory"><Users className="mr-2" />Voter Directory</Link>
+            </DropdownMenuItem>
+             <DropdownMenuSeparator />
+          </>
+        ): null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+
 export function Header() {
-  const { user, isUserLoading, role, agentProfile } = useAuthRole();
+  const { user, isUserLoading } = useAuthRole();
   const auth = useAuth();
   const router = useRouter();
   
@@ -24,9 +236,6 @@ export function Header() {
     await signOut(auth);
     router.push('/login');
   };
-
-  const showDirectoryForAgent = role === 'agent' && agentProfile?.canViewDirectory;
-  const showAdminNav = role === 'admin' || role === 'superadmin';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -36,60 +245,7 @@ export function Header() {
             <Star className="h-6 w-6 text-accent" fill="currentColor" />
             <span className="font-bold font-headline sm:inline-block">KLN campaign</span>
           </Link>
-          <nav className="hidden items-center space-x-6 text-sm font-medium md:flex">
-             {user && (
-                <Link href="/dashboard" className="transition-colors hover:text-foreground/80 text-foreground font-semibold">
-                  Dashboard
-                </Link>
-            )}
-            {showAdminNav && (
-              <>
-                <Link href="/admin" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Admin
-                </Link>
-                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Voter Directory
-                </Link>
-                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  User Management
-                </Link>
-                 <Link href="/admin/site-settings" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Site Settings
-                </Link>
-                <Link href="/admin/gallery" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Gallery
-                </Link>
-                <Link href="/admin/analytics" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Analytics
-                </Link>
-                 <Link href="/admin/reports" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Reports
-                </Link>
-              </>
-            )}
-             {role === 'manager' && (
-              <>
-                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Voter Directory
-                </Link>
-              </>
-            )}
-            {role === 'agent' && showDirectoryForAgent && (
-                <Link href="/directory" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                    Voter Directory
-                </Link>
-            )}
-             {!user && (
-                <Link href="/#gallery" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Gallery
-                </Link>
-             )}
-             {!user && (
-                <Link href="/#feedback" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                  Feedback
-                </Link>
-             )}
-          </nav>
+          <DesktopNav />
         </div>
         <div className="flex flex-1 items-center justify-end gap-2">
           {!isUserLoading && (
@@ -107,142 +263,7 @@ export function Header() {
               </Button>
             )
           )}
-          <div className='md:hidden'>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <svg
-                  strokeWidth="1.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                >
-                  <path
-                    d="M3 5H11"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  ></path>
-                  <path
-                    d="M3 12H16"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  ></path>
-                  <path
-                    d="M3 19H21"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  ></path>
-                </svg>
-                <span className="sr-only">Toggle Menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {user && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile"><UserCog className="mr-2 h-4 w-4" />Profile Settings</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-               {showAdminNav && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin"><LayoutDashboard className="mr-2 h-4 w-4" />Admin Dashboard</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/admin/unassigned-voters"><PhoneOff className="mr-2 h-4 w-4" />Unassigned Voters</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/site-settings"><Link2 className="mr-2 h-4 w-4" />Site Settings</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/gallery"><GalleryVertical className="mr-2 h-4 w-4" />Gallery</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/admin/analytics"><BarChart className="mr-2 h-4 w-4" />Analytics</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                    <Link href="/admin/reports"><FileSpreadsheet className="mr-2 h-4 w-4" />Reports</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/community"><MessageSquare className="mr-2 h-4 w-4" />Community</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/bulk-phone-upload"><Phone className="mr-2 h-4 w-4" />Phone Upload</Link>
-                  </DropdownMenuItem>
-                  {role === 'superadmin' && (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/bulk-delete"><Trash2 className="mr-2 h-4 w-4" />Bulk Delete</Link>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                  <DropdownMenuSeparator />
-                </>
-               )}
-                {role === 'manager' && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/manager"><LayoutDashboard className="mr-2 h-4 w-4" />Manager Dashboard</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
-                  </DropdownMenuItem>
-                   <DropdownMenuSeparator />
-                </>
-               )}
-               {role === 'agent' && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href="/my-voters"><LayoutDashboard className="mr-2 h-4 w-4" />My Dashboard</Link>
-                  </DropdownMenuItem>
-                  {showDirectoryForAgent && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/directory"><Users className="mr-2 h-4 w-4" />Voter Directory</Link>
-                    </DropdownMenuItem>
-                  )}
-                   <DropdownMenuSeparator />
-                </>
-               )}
-                {!user && (
-                    <>
-                        <DropdownMenuItem asChild>
-                            <Link href="/#gallery">Gallery</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                            <Link href="/#feedback">Feedback</Link>
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          </div>
+          <MobileNav />
         </div>
       </div>
     </header>
