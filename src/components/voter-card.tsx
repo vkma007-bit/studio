@@ -200,7 +200,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
         </div>
       ) : (
          <div className="p-4 pt-0 mt-auto flex justify-between items-center gap-2">
-            <div className='flex-grow flex flex-col items-start gap-1'>
+            <div className='flex-grow flex flex-col items-start gap-1 min-w-0'>
                 {agentName ? (
                     <Badge variant="secondary" className="truncate">Assigned to {agentName}</Badge>
                 ) : (
