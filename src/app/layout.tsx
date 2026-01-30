@@ -4,6 +4,7 @@ import { Header } from '@/components/header';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeApplier } from '@/components/theme-applier';
+import { IdleTimeoutHandler } from '@/components/idle-timeout-handler';
 
 export const metadata: Metadata = {
   title: 'KLN campaign - Voter Management',
@@ -29,12 +30,14 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <ThemeApplier />
-          <div className="relative flex min-h-screen w-full flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-          </div>
-          <Toaster />
+          <IdleTimeoutHandler>
+            <ThemeApplier />
+            <div className="relative flex min-h-screen w-full flex-col">
+              <Header />
+              <main className="flex-1">{children}</main>
+            </div>
+            <Toaster />
+          </IdleTimeoutHandler>
         </FirebaseClientProvider>
       </body>
     </html>
