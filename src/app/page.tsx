@@ -11,6 +11,8 @@ import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { AgentVotersDialog } from '@/components/agent-voters-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PhotoViewerDialog } from '@/components/photo-viewer-dialog';
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Identified", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
@@ -157,7 +159,18 @@ export default function HomePage() {
                             <AccordionItem value={agent.id} key={agent.id}>
                                 <AccordionTrigger>
                                     <div className="flex justify-between items-center w-full pr-4">
-                                        <span className="font-medium">{agent.name}</span>
+                                        <span className="font-medium flex items-center gap-3">
+                                            <PhotoViewerDialog photoUrl={agent.photoUrl} name={agent.name}>
+                                              <Avatar className="h-8 w-8">
+                                                  {agent.photoUrl ? (
+                                                      <AvatarImage src={agent.photoUrl} alt={agent.name} />
+                                                  ) : (
+                                                      <AvatarFallback>{agent.name.charAt(0)}</AvatarFallback>
+                                                  )}
+                                              </Avatar>
+                                            </PhotoViewerDialog>
+                                            {agent.name}
+                                        </span>
                                         <div className='flex items-center gap-2'>
                                             <AgentVotersDialog agentId={agent.id} agentName={agent.name} />
                                             <Badge variant={'secondary'}>
