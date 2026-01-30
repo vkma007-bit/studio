@@ -22,7 +22,7 @@ import { PhotoViewerDialog } from '@/components/photo-viewer-dialog';
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="w-full">
+    <Button type="submit" disabled={pending} className="w-full bg-blue-600 hover:bg-blue-700">
       {pending ? 'Submitting...' : 'Submit Feedback'}
       <Send className="ml-2 h-4 w-4" />
     </Button>
@@ -71,7 +71,7 @@ export default function CampaignPage() {
     <div className="flex flex-col min-h-screen bg-background">
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative w-full h-[60vh] md:h-[80vh] bg-primary text-center flex items-center justify-center overflow-hidden">
+        <section className="relative w-full h-[60vh] md:h-[80vh] bg-gradient-to-br from-blue-600 to-indigo-800 text-center flex items-center justify-center overflow-hidden">
           {galleryLoading && (
             <Skeleton className="w-full h-full" />
           )}
@@ -116,24 +116,24 @@ export default function CampaignPage() {
         </section>
 
         {/* Social Media Links */}
-        <section className="py-12 bg-card">
+        <section className="py-12 bg-blue-50 dark:bg-slate-900">
             <div className="container mx-auto px-4 text-center">
                 <h2 className="text-3xl font-bold text-foreground mb-4">Follow Our Journey</h2>
                 <div className="flex justify-center gap-6">
                     {(settingsLoading || (settings && settings.youtubeUrl)) && (
-                      <Link href={settings?.youtubeUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                      <Link href={settings?.youtubeUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
                           <Youtube className="h-8 w-8" />
                           <span className='sr-only'>Youtube</span>
                       </Link>
                     )}
                     {(settingsLoading || (settings && settings.instagramUrl)) && (
-                      <Link href={settings?.instagramUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                      <Link href={settings?.instagramUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
                           <Instagram className="h-8 w-8" />
                           <span className='sr-only'>Instagram</span>
                       </Link>
                     )}
                     {(settingsLoading || (settings && settings.facebookUrl)) && (
-                      <Link href={settings?.facebookUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
+                      <Link href={settings?.facebookUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
                           <Facebook className="h-8 w-8" />
                           <span className='sr-only'>Facebook</span>
                       </Link>
@@ -173,7 +173,7 @@ export default function CampaignPage() {
         </section>
 
         {/* Feedback Form */}
-        <section id="feedback" className="py-20 bg-primary/10">
+        <section id="feedback" className="py-20 bg-blue-50 dark:bg-slate-900">
           <div className="container mx-auto px-4">
             <Card className="max-w-2xl mx-auto shadow-xl">
               <CardHeader>
@@ -206,8 +206,8 @@ export default function CampaignPage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-card border-t">
-        <div className="container mx-auto px-4 py-6 text-center text-muted-foreground">
+      <footer className="bg-indigo-900 text-slate-200">
+        <div className="container mx-auto px-4 py-6 text-center">
           <p>&copy; {new Date().getFullYear()} KLN campaign. All rights reserved.</p>
         </div>
       </footer>
