@@ -51,11 +51,11 @@ export default function UserManagementPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Data fetching
-  const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
-  const adminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_admin')) : null, [firestore]);
-  const managersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_manager')) : null, [firestore]);
-  const superAdminsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_superadmin')) : null, [firestore]);
-  const campaignManagersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'roles_campaign_manager')) : null, [firestore]);
+  const agentsQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'agents')) : null, [firestore, user]);
+  const adminsQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'roles_admin')) : null, [firestore, user]);
+  const managersQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'roles_manager')) : null, [firestore, user]);
+  const superAdminsQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'roles_superadmin')) : null, [firestore, user]);
+  const campaignManagersQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'roles_campaign_manager')) : null, [firestore, user]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
   const { data: admins, isLoading: adminsLoading } = useCollection(adminsQuery);

@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { VoterCard } from '@/components/voter-card';
 import { ScrollArea } from './ui/scroll-area';
+import { useAuthRole } from '@/hooks/use-auth-role';
 
 interface AgentVotersDialogProps {
   agentId: string;
@@ -27,20 +28,21 @@ export function AgentVotersDialog({ agentId, agentName }: AgentVotersDialogProps
   const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter>('name');
+  const { user } = useAuthRole();
 
   // Only fetch when the dialog is open for performance.
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !agentId || !open) return null;
+    if (!firestore || !user || !agentId || !open) return null;
     return query(collection(firestore, 'voters'), where('assignedAgentId', '==', agentId));
-  }, [firestore, agentId, open]);
+  }, [firestore, user, agentId, open]);
   
   const { data: assignedVoters, isLoading: isVotersLoading } = useCollection<Voter>(votersQuery);
 
   // We need all agents to pass to VoterCard for potential re-assignment.
   const allAgentsQuery = useMemoFirebase(() => {
-    if (!firestore || !open) return null;
+    if (!firestore || !user || !open) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, open]);
+  }, [firestore, user, open]);
   const { data: allAgents, isLoading: isAgentsLoading } = useCollection<Agent>(allAgentsQuery);
 
   const filteredVoters = useMemo(() => {

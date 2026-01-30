@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation';
 const ITEMS_PER_PAGE = 20;
 
 export default function BulkAssignPage() {
-  const { role, agentProfile, isRoleLoading } = useAuthRole();
+  const { user, role, agentProfile, isRoleLoading } = useAuthRole();
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -30,20 +30,24 @@ export default function BulkAssignPage() {
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const votersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'voters')) : null, [firestore]);
+  const votersQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'voters')) : null, [firestore, user]);
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
-  const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
+  const agentsQuery = useMemoFirebase(() => (firestore && user) ? query(collection(firestore, 'agents')) : null, [firestore, user]);
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
   
   useEffect(() => {
     if (isRoleLoading) return;
+    if (!user) {
+      router.push('/login');
+      return;
+    }
     if (agentProfile?.requiresPasswordChange) {
       router.push('/setup-account');
     } else if (role !== 'admin' && role !== 'superadmin') {
       router.push('/my-voters');
     }
-  }, [role, agentProfile, isRoleLoading, router]);
+  }, [user, role, agentProfile, isRoleLoading, router]);
 
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
@@ -150,7 +154,7 @@ export default function BulkAssignPage() {
   const isPagePartiallySelected = paginatedVoters.some(v => selectedVoterIds.has(v.id)) && !isPageAllSelected;
   const selectAllState = isPageAllSelected ? true : (isPagePartiallySelected ? 'indeterminate' : false);
 
-  if (isRoleLoading || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
+  if (isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
 
