@@ -222,6 +222,37 @@ export default function ReportsPage() {
     exportData(filteredVoters, 'Aparna Westside', 'aparna-westside-report.csv');
     setExportingReport(null);
   };
+
+  const createKeywordHandler = (keyword: string) => {
+    return () => {
+      if (!voters) {
+        toast({ variant: 'destructive', title: 'No voters loaded' });
+        return;
+      }
+      const stateName = keyword.toLowerCase().replace(/\s+/g, '-');
+      setExportingReport(stateName);
+      const keywordRegex = new RegExp(keyword, 'i');
+      const filteredVoters = voters.filter(voter =>
+        (voter.address && keywordRegex.test(voter.address)) ||
+        (voter.fullAddress && keywordRegex.test(voter.fullAddress))
+      );
+      exportData(filteredVoters, keyword, `${stateName}-report.csv`);
+      setExportingReport(null);
+    };
+  };
+
+  const gatedCommunityKeywords = [
+    'lanco hills', 'anuhar nature', 'harivillu', 'art of living', 'prestige highfields', 'anuhar art', 'begonia homes', 'hallmark gardenia', 'lansum etania apartments', 'anuhar colors', 'lanco hills apartments', 'aditya fort view', 'hallmark rain', 'r k residency', 'tvs lake view', 'sri sai nandanam', 'cyber e park', 'hallmark empyrean', 'anuhar morning', 'bm shreya homes', 'rami reddy towers', 'sai ram towers', 'amrutha sai residency', 'fortune nest', 'sai srinivasa nilayam', 'sri sai avenue', 'aryamitra aerium', 'siri balaji residency', 'dr ysr enclave', 'classic pearl residency', 'green living apartments', 'sri balaji residency', 'hallmark rainbow', 'the nest', 'harivillu apartments', 'ajr residency', 'hallmark vicinia', 'anuhar exotica', 'fortune greenhomes', 'jewel crown apartment', 'the nest apartment', 'aryamitra crest', 'vajra jasmine county', 'green living', 'riddhis golden nest', 'aparna elixir', 'hallmark rai', 'sai ram residency', 'aryamitra orchids', 'vaishnavi enclave', 'hallmark rejoice', 'smr harmika', 'hallmark rain valley', 'fortune sidha', 'sai ram plaza', 'primark high view', 'r k county', 'sree sai avenue', 'myhome avatar', 'sri sai balaji', 'aryamitra flowers', 'golden oriole apartments', 'hallmark palm', 'aryamitra pine', 'palm breeze villas', 'rv fortune nest', 'pinnacle hill view', 'm shreya homes', 'capital green apartment', 'sai veera enclave', 'anuhar timbre', 'aryamitra oaktree', 'manasa aishita enclave', 'kalyans anshita pride', 'sri sai sannidhi', 'medha sk homes', 'hallmark ruby', 'suja hill paradise', 'sunyuga hill view', 'sai kishore residency', 'sai balaji heights', 'om sai residency', 'kalyans platinum valley', 'eternal ramesh villa', 'ask prajwal enclave', 'hallmark raintree', 'jai hind valley', 'akshaya enclave', 'aditya enclave', 'mana lake view', 'sree ganesh residency', 'sai krishna residency', 'ssd y3 apartments', 'aditya arcade', 'aryamitra butterfly', 'elite fort apartment', 'green space pride', 'satyam hill view', 'aryamitra flemingo', 'anuhar woods', 'r r village', 'hallmark green living', 'sai sannidhi enclave', 'aryamitra magnolia', 'western plaza', 'lotus homes', 'sai baba residency', 'dns pride', 'syams vintage towers', 'sri sairam residency', 'g s heights', 'aditya athena', 'the royale suites', 'sai ram heights', 'sri sahiti enclave', 'sai akil residency', 'svs gurukrupa heights', 'n 7 heights', 'aryamitra pinetree', 'fortune apartments', 'star sree nilayam', 'chandeeswara unique residency', 'sandy springs', 'kavuri ridge apartments', 'ashoka liviano apartments', 'hallmark ridge', 'central park apartment', 'anuhar rhythm', 'vikram ria heights', 'navya pride apartment', 'rk residency', 'indra chandra enclave', 'vss shree homes', 'akruti senor heights', '9 star plaza', 'kalyans priyanka towers', 'la wonder apartment', 'sai sudarshan enclave', 'anuhar ramireddy', 'block3 myhome avatar', 'cosy homes', 'river shades apartments', 'aryamitra alpine', 'hill crest apartment', 'aditya residency', 'curious homes', 'manzil residency', 'star woods', 'sree rama residency', 'kbs sai residency', 'jayakrishna towers', 'green space residency', 'hallmark reed', 'hallmark reedtree', 'ruchi palace', 'hallmark rainvalley', 'sri laxmi residency', 'prime highland park', 'amrutha sai nilayam', 'swarna palace', 'floatilla apartments', 'fort view residency', 'jaihind valley', 'hallmark springfield', 'dhyanish homes', 'jaihind asr heights', 'sri varsha residency', 'r vrindavan enclave', 'anuhar naturewalk', 'sampada residency', 'sai shanthi residency', 'high view apartment', 'ananda palm springs', 'sk karthik heights', 'tulip residency'
+  ];
+
+  const reportHandlers = useMemo(() => {
+    const handlers: { [key: string]: () => void } = {};
+    for (const keyword of gatedCommunityKeywords) {
+      handlers[keyword] = createKeywordHandler(keyword);
+    }
+    return handlers;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voters]);
   
   const handleExportMuslimVoters = () => {
     if (!voters) {
@@ -403,6 +434,23 @@ export default function ReportsPage() {
                 </Button>
               </CardContent>
             </Card>
+            {gatedCommunityKeywords.map(keyword => {
+              const stateName = keyword.toLowerCase().replace(/\s+/g, '-');
+              const title = keyword.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+              return (
+                <Card className="flex flex-col" key={keyword}>
+                  <CardHeader>
+                    <CardTitle className="text-lg">{title} Report</CardTitle>
+                    <CardDescription className="flex-grow">Exports voters with "{title}" in their address.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="mt-auto">
+                    <Button onClick={reportHandlers[keyword]} disabled={!!exportingReport} className="w-full">
+                      {exportingReport === stateName ? 'Exporting...' : `Export ${title}`}
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </CardContent>
         </Card>
 
