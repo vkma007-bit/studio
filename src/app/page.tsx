@@ -121,19 +121,19 @@ export default function CampaignPage() {
                 <h2 className="text-3xl font-bold text-foreground mb-4">Follow Our Journey</h2>
                 <div className="flex justify-center gap-6">
                     {(settingsLoading || (settings && settings.youtubeUrl)) && (
-                      <Link href={settings?.youtubeUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
+                      <Link href={settings?.youtubeUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-red-600 transition-opacity hover:opacity-80">
                           <Youtube className="h-8 w-8" />
                           <span className='sr-only'>Youtube</span>
                       </Link>
                     )}
                     {(settingsLoading || (settings && settings.instagramUrl)) && (
-                      <Link href={settings?.instagramUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
+                      <Link href={settings?.instagramUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-pink-600 transition-opacity hover:opacity-80">
                           <Instagram className="h-8 w-8" />
                           <span className='sr-only'>Instagram</span>
                       </Link>
                     )}
                     {(settingsLoading || (settings && settings.facebookUrl)) && (
-                      <Link href={settings?.facebookUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-blue-600 transition-colors">
+                      <Link href={settings?.facebookUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-blue-600 transition-opacity hover:opacity-80">
                           <Facebook className="h-8 w-8" />
                           <span className='sr-only'>Facebook</span>
                       </Link>
