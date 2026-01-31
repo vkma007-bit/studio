@@ -23,10 +23,9 @@ function DesktopNav() {
   const { role } = useAuthRole();
   const showAdminNav = role === 'admin' || role === 'superadmin';
 
-  if (!showAdminNav) return null;
-
   return (
     <nav className="hidden items-center space-x-1 text-sm font-medium md:flex">
+      {showAdminNav && (
         <>
           <Button variant="ghost" size="sm" asChild>
              <Link href="/admin">Admin</Link>
@@ -107,6 +106,7 @@ function DesktopNav() {
             </DropdownMenuContent>
           </DropdownMenu>
         </>
+      )}
     </nav>
   );
 }
@@ -233,7 +233,7 @@ export function Header() {
   
   const handleLogout = async () => {
     await signOut(auth);
-    router.push('/');
+    router.push('/login');
   };
 
   return (
@@ -244,15 +244,18 @@ export function Header() {
             <Star className="h-6 w-6 text-accent" fill="currentColor" />
             <span className="font-bold font-headline sm:inline-block">KLN campaign</span>
           </Link>
-          <DesktopNav />
+          {user && <DesktopNav />}
         </div>
         <div className="flex flex-1 items-center justify-end gap-2">
           {!isUserLoading &&
             (user ? (
-              <Button onClick={handleLogout} variant="ghost" size="sm">
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </Button>
+              <>
+                <Button onClick={handleLogout} variant="ghost" size="sm">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Logout
+                </Button>
+                <MobileNav />
+              </>
             ) : (
               <Button asChild variant="ghost" size="sm">
                 <Link href="/login">
@@ -261,7 +264,6 @@ export function Header() {
                 </Link>
               </Button>
             ))}
-          <MobileNav />
         </div>
       </div>
     </header>
