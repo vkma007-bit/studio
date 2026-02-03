@@ -261,7 +261,16 @@ export default function ReportsPage() {
     }
     setExportingReport('muslims');
 
-    const muslimNameRegex = new RegExp('\\b(syed|sh[ei]kh|md\\.?\\s?|mohamm?ed|muhamm?ad|abd[ua]llah|abdul|bin|ibn|al-|el-|fatima|aisha|zoya|mariam)\\b\\s?\\w*|\\b\\w+\\s(uddin|ullah|ahmad|khan|ali|begum|baig)\\b', 'i');
+    const muslimNames = [
+      'mohammed', 'mohd', 'shaik', 'sheik', 'sheikh', 'sayed', 'mirza', 'ali', 'khan',
+      'pathan', 'pasha', 'hussain', 'ahmed', 'baig', 'uddin', 'bin', 'aziz', 'basha',
+      'begum', 'fatima', 'fathima', 'sultana', 'jabeen', 'farheen', 'malik', 'taratr',
+      'qureshi', 'ansari', 'abdullah', 'hussein', 'bilal', 'sarah', 'ibrahim', 'mustafa',
+      'osman', 'rahman', 'rehman', 'saleem', 'shah', 'siddiqui', 'farooqi', 'yusuf',
+      'muhammad', 'zoya', 'abdul', 'syed', 'md', 'ibn', 'aisha', 'mariam'
+    ];
+
+    const muslimNameRegex = new RegExp(`\\b(${muslimNames.join('|')})\\b`, 'i');
 
     const muslimVoters = voters.filter(voter => 
         (voter.name && muslimNameRegex.test(voter.name)) || 
