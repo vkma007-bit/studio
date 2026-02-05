@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/hooks/use-app-settings';
 import { AgentVotersDialog } from '@/components/agent-voters-dialog';
 import { ImagePreviewDialog } from '@/components/image-preview-dialog';
+import { VoterCard } from '@/components/voter-card';
 
 
 const STATUS_ORDER: VoterStatus[] = [
@@ -248,18 +249,20 @@ export default function ManagerDashboardPage() {
                         <p className="font-medium">{voter.name}</p>
                         <p className="text-sm font-mono text-muted-foreground">Voter ID: {voter.epicId}</p>
                       </div>
-                      <Badge variant="secondary">Assigned to: {agentsMap.get(voter.assignedAgentId || '') || 'Unassigned'}</Badge>
+                      <div className="flex items-center gap-4">
+                        <Badge variant="secondary">Assigned to: {agentsMap.get(voter.assignedAgentId || '') || 'Unassigned'}</Badge>
+                         <p className="text-sm font-medium text-blue-600">Identified by: {agentsMap.get(voter.identifiedByAgentId || '')}</p>
+                      </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <div className="flex justify-between items-center p-2 rounded-md border text-sm">
-                        <div>
-                          <p><span className="font-semibold">Part No:</span> {voter.partNo}</p>
-                          <p><span className="font-semibold">Serial No:</span> {voter.serialNo}</p>
-                        </div>
-                        <div className='text-right'>
-                            <p className="font-semibold text-blue-600">Identified by: {agentsMap.get(voter.identifiedByAgentId || '')}</p>
-                        </div>
+                    <div className="pt-2">
+                        <VoterCard 
+                            voter={voter} 
+                            variant="basic" 
+                            agents={allAgents || []} 
+                            agentName={agentsMap.get(voter.assignedAgentId || '') || 'Unassigned'} 
+                        />
                     </div>
                   </AccordionContent>
                 </AccordionItem>

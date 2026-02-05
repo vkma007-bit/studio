@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone } from 'lucide-react';
+import { Star, Users, LogOut, LogIn, LayoutDashboard, UploadCloud, UserPlus, UserCog, AlertTriangle, Trash2, PhoneOff, Phone, FileDiff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -60,11 +60,14 @@ export function Header() {
                 <Link href="/admin/bulk-phone-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
                   Phone Upload
                 </Link>
+                 <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                    Duplicate Voters
+                </Link>
+                 <Link href="/admin/cross-identifications" className="transition-colors hover:text-foreground/80 text-foreground/60">
+                    Cross Identifications
+                </Link>
                 {role === 'superadmin' && (
                   <>
-                    <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">
-                      Duplicate Voters
-                    </Link>
                     <Link href="/admin/bulk-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">
                       Bulk Upload
                     </Link>
@@ -178,11 +181,14 @@ export function Header() {
                   <DropdownMenuItem asChild>
                     <Link href="/admin/bulk-phone-upload"><Phone className="mr-2 h-4 w-4" />Phone Upload</Link>
                   </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                        <Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link>
+                  </DropdownMenuItem>
+                   <DropdownMenuItem asChild>
+                        <Link href="/admin/cross-identifications"><FileDiff className="mr-2 h-4 w-4" />Cross Identifications</Link>
+                  </DropdownMenuItem>
                   {role === 'superadmin' && (
                     <>
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link>
-                      </DropdownMenuItem>
                       <DropdownMenuItem asChild>
                         <Link href="/admin/bulk-upload"><UploadCloud className="mr-2 h-4 w-4" />Bulk Upload</Link>
                       </DropdownMenuItem>
