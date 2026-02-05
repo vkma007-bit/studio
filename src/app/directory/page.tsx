@@ -38,7 +38,7 @@ export default function DirectoryPage() {
   const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchField, setSearchField] = useState<keyof Voter>('name');
+  const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
   const [currentPage, setCurrentPage] = useState(1);
   
@@ -96,27 +96,42 @@ export default function DirectoryPage() {
     // 2. Filter by search term
     if (searchTerm.trim()) {
         const trimmedSearchTerm = searchTerm.toLowerCase().trim();
-        filtered = filtered.filter((voter) => {
-            if (searchField === 'address') {
-                const address = voter.address?.toLowerCase() || '';
-                const fullAddress = voter.fullAddress?.toLowerCase() || '';
-                return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
-            }
 
-            const valueToSearch = voter[searchField];
-            if (valueToSearch !== undefined && valueToSearch !== null) {
-                const stringValue = String(valueToSearch).toLowerCase();
-                
-                if (searchField === 'partNo' || searchField === 'serialNo') {
-                    // Exact match for partNo and serialNo
-                    return stringValue === trimmedSearchTerm;
-                } else {
-                    // "Contains" match for other fields
-                    return stringValue.includes(trimmedSearchTerm);
+        if (searchField === 'assignedAgentName') {
+            const agentNameMatches = agents
+                ?.filter(a => a.name.toLowerCase().includes(trimmedSearchTerm))
+                .map(a => a.id) ?? [];
+            
+            const isSearchingUnassigned = 'unassigned'.includes(trimmedSearchTerm);
+
+            filtered = filtered.filter(voter => {
+                const isAssignedToMatchingAgent = voter.assignedAgentId ? agentNameMatches.includes(voter.assignedAgentId) : false;
+                const isUnassignedAndMatches = isSearchingUnassigned && !voter.assignedAgentId;
+                return isAssignedToMatchingAgent || isUnassignedAndMatches;
+            });
+        } else {
+            filtered = filtered.filter((voter) => {
+                if (searchField === 'address') {
+                    const address = voter.address?.toLowerCase() || '';
+                    const fullAddress = voter.fullAddress?.toLowerCase() || '';
+                    return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
                 }
-            }
-            return false;
-        });
+
+                const valueToSearch = voter[searchField as keyof Voter];
+                if (valueToSearch !== undefined && valueToSearch !== null) {
+                    const stringValue = String(valueToSearch).toLowerCase();
+                    
+                    if (searchField === 'partNo' || searchField === 'serialNo') {
+                        // Exact match for partNo and serialNo
+                        return stringValue === trimmedSearchTerm;
+                    } else {
+                        // "Contains" match for other fields
+                        return stringValue.includes(trimmedSearchTerm);
+                    }
+                }
+                return false;
+            });
+        }
     }
 
     // 3. Sort the result
@@ -133,7 +148,7 @@ export default function DirectoryPage() {
     });
     
     return dataToSort;
-  }, [voters, searchTerm, searchField, statusFilter, isAdmin]);
+  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents]);
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -283,7 +298,7 @@ export default function DirectoryPage() {
               </Select>
             )}
             <Select value={searchField} onValueChange={(value) => {
-              setSearchField(value as keyof Voter);
+              setSearchField(value as keyof Voter | 'assignedAgentName');
               setSearchTerm('');
               setCurrentPage(1);
             }}>
@@ -297,6 +312,7 @@ export default function DirectoryPage() {
                     <SelectItem value="epicId">Voter ID</SelectItem>
                     <SelectItem value="phone">Phone</SelectItem>
                     <SelectItem value="address">Address</SelectItem>
+                    <SelectItem value="assignedAgentName">Assigned Agent</SelectItem>
                 </SelectContent>
             </Select>
             <Input
