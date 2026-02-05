@@ -22,7 +22,12 @@ export function ImagePreviewDialog({ imageUrl, altText, children }: ImagePreview
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-w-3xl p-0 bg-transparent border-0 shadow-none">
+      {/* 
+        The default close button's color can be dark, making it invisible on the dark overlay.
+        We add a class to force the close button's icon to be white, ensuring it's always visible.
+        We also add a subtle background on hover for better feedback.
+      */}
+      <DialogContent className="max-w-3xl p-0 bg-transparent border-0 shadow-none [&>button]:text-white [&>button]:hover:bg-white/10">
         <div className="relative">
             <Image
                 src={imageUrl}
