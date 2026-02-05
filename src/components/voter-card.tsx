@@ -105,7 +105,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
     </AlertDialog>
   );
 
-  const showPhoto = voter.photoUrl && (canSeeContactInfo || !voter.assignedAgentId);
+  const showPhoto = voter.photoUrl && canSeeContactInfo;
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
@@ -167,7 +167,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
               </p>
             </div>
           )}
-          {voter.phone && (canSeeContactInfo || !voter.assignedAgentId) && (
+          {voter.phone && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <a href={`tel:+91${voter.phone.replace(/\D/g, '')}`} className="text-muted-foreground hover:text-primary hover:underline">
@@ -181,7 +181,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                 <p className="text-muted-foreground">{voter.address}</p>
             </div>
           )}
-          {voter.fullAddress && (canSeeContactInfo || !voter.assignedAgentId) && (
+          {voter.fullAddress && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.fullAddress}</p>

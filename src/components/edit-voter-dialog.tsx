@@ -53,11 +53,11 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const isPrivilegedUser = role === 'admin' || role === 'manager' || role === 'superadmin';
   const isAssignedToMe = user?.uid === voter.assignedAgentId;
   const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
-  
-  const canSeePhoto = canSeeAndEditContactInfo || !voter.photoUrl;
-  const canAddPhoto = canSeeAndEditContactInfo || !voter.photoUrl;
 
-  const canSeeAndEditFullAddress = isPrivilegedUser || !voter.fullAddress;
+  const canEditPhone = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.phone);
+  const canEditFullAddress = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.fullAddress);
+  const canEditPhoto = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.photoUrl);
+  const canEditAddress = !voter.address || isPrivilegedUser;
 
 
   const form = useForm<VoterEditFormValues>({
@@ -123,7 +123,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
         
         let canUpdate = false;
         
-        const valueToCompare = typeof formValue === 'string' ? formValue.trim() : formValue;
+        const valueToCompare = typeof formValue === 'string' ? formValue?.trim() : formValue;
 
         switch (field) {
             case 'pollingStationName':
@@ -132,14 +132,16 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                 canUpdate = isPrivilegedUser;
                 break;
             case 'phone':
-            case 'photoUrl':
-                canUpdate = !voterValue || canSeeAndEditContactInfo;
-                break;
-            case 'address':
-                canUpdate = !voterValue || isPrivilegedUser;
+                canUpdate = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.phone);
                 break;
             case 'fullAddress':
-                canUpdate = !voterValue || isPrivilegedUser;
+                canUpdate = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.fullAddress);
+                break;
+            case 'photoUrl':
+                canUpdate = canSeeAndEditContactInfo || (!voter.assignedAgentId && !voter.photoUrl);
+                break;
+            case 'address':
+                canUpdate = !voter.address || isPrivilegedUser;
                 break;
             case 'notes':
                 canUpdate = true;
@@ -194,21 +196,21 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             </div>
           )}
 
-          {(canSeeAndEditContactInfo || !voter.phone) && (
+          {canEditPhone && (
             <div className="grid gap-2">
               <Label htmlFor="phone">Phone</Label>
               <Input id="phone" {...form.register('phone')} />
             </div>
           )}
           
-          {(isPrivilegedUser || !voter.address) && (
+          {canEditAddress && (
             <div className="grid gap-2">
               <Label htmlFor="address">Address</Label>
               <Textarea id="address" {...form.register('address')} />
             </div>
           )}
 
-          {canSeeAndEditFullAddress && (
+          {canEditFullAddress && (
             <div className="grid gap-2">
               <Label htmlFor="fullAddress">Full Address</Label>
               <Textarea id="fullAddress" {...form.register('fullAddress')} />
@@ -220,13 +222,13 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <Textarea id="notes" {...form.register('notes')} />
           </div>
           
-          {canAddPhoto && (
+          {canEditPhoto && (
             <>
               <div className="grid gap-2">
                 <Label htmlFor="photo">Photo {isCompressing ? '(Compressing...)' : ''}</Label>
                 <Input id="photo" type="file" accept="image/*" capture="environment" onChange={handleFileChange} disabled={isCompressing} />
               </div>
-              {form.watch('photoUrl') && canSeePhoto && (
+              {form.watch('photoUrl') && (
                 <div className="flex justify-center">
                     <Image src={form.watch('photoUrl')!} alt="Voter photo" width={128} height={128} className="rounded-md h-32 w-32 object-cover" />
                 </div>
