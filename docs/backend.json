@@ -65,8 +65,17 @@
             "Contacted Thrice",
             "Supportive",
             "Not Supportive",
-            "Coordination needed on the polling day",
+            "Absent Vote",
+            "Ready for Vote",
             "Polling Completed"
+          ]
+        },
+        "subStatus": {
+          "type": "string",
+          "description": "Sub-status, applicable only when status is 'Ready for Vote'.",
+          "enum": [
+            "Coordination needed",
+            "Coordination not needed"
           ]
         },
         "photoUrl": {

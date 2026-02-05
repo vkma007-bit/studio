@@ -25,7 +25,8 @@ const STATUS_OPTIONS: VoterStatus[] = [
     "Contacted Thrice",
     "Supportive",
     "Not Supportive",
-    "Coordination needed on the polling day",
+    "Absent Vote",
+    "Ready for Vote",
     "Polling Completed"
 ];
 
@@ -169,6 +170,7 @@ export default function DirectoryPage() {
       'Polling Station Address': v.pollingStationAddress || '',
       'Assigned To': v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned',
       'Status': v.status,
+      'Sub Status': v.status === 'Ready for Vote' ? v.subStatus || '' : '',
       'Notes': v.notes || '',
       'Identified By': v.identifiedByAgentId ? agentsMap.get(v.identifiedByAgentId) || 'N/A' : '',
     }));
@@ -203,6 +205,7 @@ export default function DirectoryPage() {
         <td>${v.gender}</td>
         <td>${canSeeContactInfo(v) ? v.phone || '' : 'Protected'}</td>
         <td>${v.status}</td>
+        <td>${v.status === 'Ready for Vote' ? v.subStatus || '' : ''}</td>
         <td>${v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned'}</td>
       </tr>
     `).join('');
@@ -237,6 +240,7 @@ export default function DirectoryPage() {
                 <th>Gender</th>
                 <th>Phone</th>
                 <th>Status</th>
+                <th>Sub Status</th>
                 <th>Assigned To</th>
               </tr>
             </thead>

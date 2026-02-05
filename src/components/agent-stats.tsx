@@ -8,7 +8,7 @@ import { Skeleton } from './ui/skeleton';
 
 const STATUS_ORDER: VoterStatus[] = [
     "New", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice", "Identified",
-    "Supportive", "Not Supportive", "Coordination needed on the polling day", "Polling Completed"
+    "Supportive", "Not Supportive", "Absent Vote", "Ready for Vote", "Polling Completed"
 ];
 
 export function AgentStats({ agentId }: { agentId: string }) {

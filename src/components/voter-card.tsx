@@ -194,7 +194,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
          <div className="p-4 pt-0 mt-auto border-t">
           <div className="flex items-end justify-between gap-2 mt-4">
             <div className="flex-grow">
-              <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
+              <StatusUpdater voterId={voter.id} initialStatus={voter.status} initialSubStatus={voter.subStatus} />
             </div>
             <div className="flex-shrink-0 flex items-center gap-1">
               <IdentifyButtonWithConfirm />

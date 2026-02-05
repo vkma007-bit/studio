@@ -1,4 +1,6 @@
-export type VoterStatus = 
+'use client';
+
+export type VoterStatus =
   | "New"
   | "Identified"
   | "Not Contacted"
@@ -7,8 +9,11 @@ export type VoterStatus =
   | "Contacted Thrice"
   | "Supportive"
   | "Not Supportive"
-  | "Coordination needed on the polling day"
+  | "Absent Vote"
+  | "Ready for Vote"
   | "Polling Completed";
+
+export type VoterSubStatus = "Coordination needed" | "Coordination not needed";
 
 export type Voter = {
   id: string;
@@ -24,6 +29,7 @@ export type Voter = {
   age: number;
   assignedAgentId?: string;
   status: VoterStatus;
+  subStatus?: VoterSubStatus;
   photoUrl?: string;
   pollingStationName?: string;
   pollingStationAddress?: string;
