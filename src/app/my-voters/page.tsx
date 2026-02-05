@@ -92,12 +92,19 @@ export default function MyVotersPage() {
         return statusFiltered;
     }
 
+    const trimmedSearchTerm = searchTerm.toLowerCase().trim();
     return statusFiltered.filter((voter) => {
-        const valueToSearch = voter[searchField];
-        if (valueToSearch) {
-            return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
-        }
-        return false;
+      if (searchField === 'address') {
+        const address = voter.address?.toLowerCase() || '';
+        const fullAddress = voter.fullAddress?.toLowerCase() || '';
+        return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
+      }
+
+      const valueToSearch = voter[searchField];
+      if (valueToSearch) {
+        return String(valueToSearch).toLowerCase().includes(trimmedSearchTerm);
+      }
+      return false;
     });
   }, [voters, filterStatus, searchTerm, searchField]);
 

@@ -52,12 +52,20 @@ export default function AgentPage() {
   const filteredVoters = useMemo(() => {
     if (!assignedVoters) return [];
     if (!searchTerm.trim()) return assignedVoters;
+    
+    const trimmedSearchTerm = searchTerm.toLowerCase().trim();
     return assignedVoters.filter((voter) => {
-        const value = voter[searchField];
-        if (value) {
-            return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
-        }
-        return false;
+      if (searchField === 'address') {
+        const address = voter.address?.toLowerCase() || '';
+        const fullAddress = voter.fullAddress?.toLowerCase() || '';
+        return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
+      }
+      
+      const value = voter[searchField];
+      if (value) {
+        return String(value).toLowerCase().includes(trimmedSearchTerm);
+      }
+      return false;
     });
   }, [assignedVoters, searchTerm, searchField]);
 

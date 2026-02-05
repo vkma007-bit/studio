@@ -68,12 +68,19 @@ export default function BulkAssignPage() {
     }
     
     // Then filter the sorted list
+    const trimmedSearchTerm = searchTerm.toLowerCase().trim();
     return dataToSort.filter((voter) => {
-        const value = voter[searchField];
-        if (value) {
-            return String(value).toLowerCase().includes(searchTerm.toLowerCase().trim());
-        }
-        return false;
+      if (searchField === 'address') {
+        const address = voter.address?.toLowerCase() || '';
+        const fullAddress = voter.fullAddress?.toLowerCase() || '';
+        return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
+      }
+
+      const value = voter[searchField];
+      if (value) {
+        return String(value).toLowerCase().includes(trimmedSearchTerm);
+      }
+      return false;
     });
   }, [voters, searchTerm, searchField]);
 

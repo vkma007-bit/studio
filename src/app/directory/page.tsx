@@ -94,18 +94,24 @@ export default function DirectoryPage() {
     
     // 2. Filter by search term
     if (searchTerm.trim()) {
-        const trimmedSearchTerm = searchTerm.trim();
+        const trimmedSearchTerm = searchTerm.toLowerCase().trim();
         filtered = filtered.filter((voter) => {
+            if (searchField === 'address') {
+                const address = voter.address?.toLowerCase() || '';
+                const fullAddress = voter.fullAddress?.toLowerCase() || '';
+                return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
+            }
+
             const valueToSearch = voter[searchField];
             if (valueToSearch !== undefined && valueToSearch !== null) {
-                const stringValue = String(valueToSearch);
+                const stringValue = String(valueToSearch).toLowerCase();
                 
                 if (searchField === 'partNo' || searchField === 'serialNo') {
                     // Exact match for partNo and serialNo
-                    return stringValue.toLowerCase() === trimmedSearchTerm.toLowerCase();
+                    return stringValue === trimmedSearchTerm;
                 } else {
                     // "Contains" match for other fields
-                    return stringValue.toLowerCase().includes(trimmedSearchTerm.toLowerCase());
+                    return stringValue.includes(trimmedSearchTerm);
                 }
             }
             return false;
