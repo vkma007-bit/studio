@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { VoterCard } from '@/components/voter-card';
 import { ScrollArea } from './ui/scroll-area';
+import { AgentStats } from './agent-stats';
 
 interface AgentVotersDialogProps {
   agentId: string;
@@ -90,6 +91,10 @@ export function AgentVotersDialog({ agentId, agentName }: AgentVotersDialogProps
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
+        </div>
+        <div className="border-b pb-4 pt-4">
+            <h3 className="text-base font-semibold mb-2 px-2 text-muted-foreground">Status Breakdown</h3>
+            <AgentStats agentId={agentId} />
         </div>
         <ScrollArea className="flex-1 mt-4">
           <div className="pr-6">

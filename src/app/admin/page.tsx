@@ -10,7 +10,6 @@ import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AgentVotersDialog } from '@/components/agent-voters-dialog';
-import { AgentStats } from '@/components/agent-stats';
 
 
 export default function HomePage() {
@@ -124,7 +123,9 @@ export default function HomePage() {
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent>
-                                    <AgentStats agentId={agent.id} />
+                                   <p className="text-muted-foreground text-sm px-4 py-2">
+                                      Click 'View Voters' to see assigned voters and their current status breakdown.
+                                    </p>
                                 </AccordionContent>
                             </AccordionItem>
                             ))}
