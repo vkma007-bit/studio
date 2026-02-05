@@ -23,6 +23,7 @@ import { Switch } from '@/components/ui/switch';
 import { EditUserDialog } from '@/components/edit-user-dialog';
 import { useAppSettings } from '@/hooks/use-app-settings';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ImagePreviewDialog } from '@/components/image-preview-dialog';
 
 const formSchema = z.object({
   uid: z.string().min(1, 'User Auth UID is required'),
@@ -469,13 +470,15 @@ export default function UserManagementPage() {
                           {filteredUsers.map((dUser) => (
                               <TableRow key={dUser.id}>
                               <TableCell className="font-medium flex items-center gap-3">
-                                <Avatar>
-                                    {dUser.photoUrl ? (
-                                        <AvatarImage src={dUser.photoUrl} alt={dUser.name} />
-                                    ) : (
-                                        <AvatarFallback>{dUser.name.charAt(0)}</AvatarFallback>
-                                    )}
-                                </Avatar>
+                                <ImagePreviewDialog imageUrl={dUser.photoUrl} altText={dUser.name}>
+                                  <Avatar className={dUser.photoUrl ? 'cursor-pointer' : ''}>
+                                      {dUser.photoUrl ? (
+                                          <AvatarImage src={dUser.photoUrl} alt={dUser.name} />
+                                      ) : (
+                                          <AvatarFallback>{dUser.name.charAt(0)}</AvatarFallback>
+                                      )}
+                                  </Avatar>
+                                </ImagePreviewDialog>
                                 {dUser.name}
                               </TableCell>
                               <TableCell>{dUser.email}</TableCell>

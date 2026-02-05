@@ -15,6 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/hooks/use-app-settings';
 import { AgentVotersDialog } from '@/components/agent-voters-dialog';
+import { ImagePreviewDialog } from '@/components/image-preview-dialog';
 
 
 const STATUS_ORDER: VoterStatus[] = [
@@ -161,13 +162,15 @@ export default function ManagerDashboardPage() {
                   <AccordionTrigger>
                     <div className="flex justify-between items-center w-full pr-4">
                       <span className="font-medium flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          {stat.photoUrl ? (
-                              <AvatarImage src={stat.photoUrl} alt={stat.name} />
-                          ) : (
-                              <AvatarFallback>{stat.name.charAt(0)}</AvatarFallback>
-                          )}
-                        </Avatar>
+                        <ImagePreviewDialog imageUrl={stat.photoUrl} altText={stat.name}>
+                          <Avatar className={`h-8 w-8 ${stat.photoUrl ? 'cursor-pointer' : ''}`}>
+                            {stat.photoUrl ? (
+                                <AvatarImage src={stat.photoUrl} alt={stat.name} />
+                            ) : (
+                                <AvatarFallback>{stat.name.charAt(0)}</AvatarFallback>
+                            )}
+                          </Avatar>
+                        </ImagePreviewDialog>
                         {stat.name}
                       </span>
                       <div className='flex items-center gap-2'>
