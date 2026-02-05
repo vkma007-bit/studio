@@ -70,39 +70,41 @@ export function AgentVotersDialog({ agentId, agentName }: AgentVotersDialogProps
         <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>View Voters</Button>
       </DialogTrigger>
       <DialogContent className="max-w-7xl h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Voters assigned to {agentName}</DialogTitle>
-          <DialogDescription>
-            {filteredVoters ? `${filteredVoters.length} voters found.` : 'Loading voters...'}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex justify-end items-center gap-2 border-b pb-4">
-            <Select value={searchField} onValueChange={(value) => {
-                setSearchField(value as keyof Voter);
-                setSearchTerm('');
-            }}>
-                <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="Search by" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="name">Name</SelectItem>
-                    <SelectItem value="partNo">Part No.</SelectItem>
-                    <SelectItem value="serialNo">Serial No.</SelectItem>
-                    <SelectItem value="epicId">Voter ID</SelectItem>
-                    <SelectItem value="phone">Phone</SelectItem>
-                    <SelectItem value="address">Address</SelectItem>
-                </SelectContent>
-            </Select>
-            <Input
-              placeholder={`Search by ${searchField}...`}
-              className="max-w-xs"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-        </div>
-        <div className="border-b pb-4 pt-4">
-            <h3 className="text-base font-semibold mb-2 px-2 text-muted-foreground">Status Breakdown</h3>
-            <AgentStats agentId={agentId} />
+        <div className="flex-shrink-0">
+            <DialogHeader>
+              <DialogTitle>Voters assigned to {agentName}</DialogTitle>
+              <DialogDescription>
+                {filteredVoters ? `${filteredVoters.length} voters found.` : 'Loading voters...'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="border-b pb-4 pt-4">
+                <div className="flex justify-end items-center gap-2 mb-4 px-1">
+                    <Select value={searchField} onValueChange={(value) => {
+                        setSearchField(value as keyof Voter);
+                        setSearchTerm('');
+                    }}>
+                        <SelectTrigger className="w-[140px]">
+                            <SelectValue placeholder="Search by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="name">Name</SelectItem>
+                            <SelectItem value="partNo">Part No.</SelectItem>
+                            <SelectItem value="serialNo">Serial No.</SelectItem>
+                            <SelectItem value="epicId">Voter ID</SelectItem>
+                            <SelectItem value="phone">Phone</SelectItem>
+                            <SelectItem value="address">Address</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Input
+                    placeholder={`Search by ${searchField}...`}
+                    className="max-w-xs"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <h3 className="text-base font-semibold mb-2 px-2 text-muted-foreground">Status Breakdown</h3>
+                <AgentStats agentId={agentId} />
+            </div>
         </div>
         <ScrollArea className="flex-1 mt-4">
           <div className="pr-6">
