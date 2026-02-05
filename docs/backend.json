@@ -159,6 +159,15 @@
         "canViewDirectory": {
           "type": "boolean",
           "description": "If true, this agent can view the main voter directory."
+        },
+        "theme": {
+          "type": "string",
+          "description": "The user's preferred UI theme.",
+          "enum": [
+            "light",
+            "dark",
+            "system"
+          ]
         }
       },
       "required": [

@@ -49,4 +49,5 @@ export type Agent = {
   requiresPasswordChange?: boolean;
   photoUrl?: string;
   canViewDirectory?: boolean;
+  theme?: 'light' | 'dark' | 'system';
 };

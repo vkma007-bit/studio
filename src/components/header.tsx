@@ -14,6 +14,7 @@ import { useAuthRole } from '@/hooks/use-auth-role';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 export function Header() {
   const { user, isUserLoading, role, agentProfile } = useAuthRole();
@@ -108,10 +109,32 @@ export function Header() {
         <div className="flex flex-1 items-center justify-end gap-2">
           {!isUserLoading && (
             user ? (
-              <Button onClick={handleLogout} variant="ghost" size="sm">
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                      <Avatar className="h-8 w-8">
+                        {agentProfile?.photoUrl ? (
+                            <AvatarImage src={agentProfile.photoUrl} alt={agentProfile.name} />
+                        ) : (
+                            <AvatarFallback>{agentProfile?.name?.charAt(0) || user.email?.charAt(0)}</AvatarFallback>
+                        )}
+                      </Avatar>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                        <UserCog className="mr-2 h-4 w-4" />
+                        <span>My Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Logout</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
               <Button asChild variant="ghost" size="sm">
                 <Link href="/login">
@@ -158,6 +181,11 @@ export function Header() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+               {user && <DropdownMenuItem asChild>
+                  <Link href="/profile"><UserCog className="mr-2 h-4 w-4" />My Profile</Link>
+                </DropdownMenuItem>
+               }
+               {user && <DropdownMenuSeparator />}
                {showAdminNav && (
                 <>
                   <DropdownMenuItem asChild>
