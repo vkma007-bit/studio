@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Download, Printer } from 'lucide-react';
 import Papa from 'papaparse';
 
-const ITEMS_PER_PAGE = 12;
+const ITEMS_PER_PAGE = 20;
 
 const STATUS_OPTIONS: VoterStatus[] = [
     "New",
@@ -68,7 +68,9 @@ export default function DirectoryPage() {
       return;
     }
 
-    if (role === 'agent' && !agentProfile?.canViewDirectory) {
+    const canView = role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
+
+    if (!canView) {
       toast({
         variant: 'destructive',
         title: 'Access Denied',
@@ -92,10 +94,19 @@ export default function DirectoryPage() {
     
     // 2. Filter by search term
     if (searchTerm.trim()) {
+        const trimmedSearchTerm = searchTerm.trim();
         filtered = filtered.filter((voter) => {
             const valueToSearch = voter[searchField];
-            if (valueToSearch) {
-                return String(valueToSearch).toLowerCase().includes(searchTerm.toLowerCase().trim());
+            if (valueToSearch !== undefined && valueToSearch !== null) {
+                const stringValue = String(valueToSearch);
+                
+                if (searchField === 'partNo' || searchField === 'serialNo') {
+                    // Exact match for partNo and serialNo
+                    return stringValue.toLowerCase() === trimmedSearchTerm.toLowerCase();
+                } else {
+                    // "Contains" match for other fields
+                    return stringValue.toLowerCase().includes(trimmedSearchTerm.toLowerCase());
+                }
             }
             return false;
         });
@@ -234,7 +245,7 @@ export default function DirectoryPage() {
     printWindow.focus();
   };
 
-  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange || (role === 'agent' && !agentProfile?.canViewDirectory)) {
+  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
   
