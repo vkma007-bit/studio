@@ -108,7 +108,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-lg">
       <CardHeader className="flex flex-row items-start gap-4 p-4 bg-card/50">
         <Avatar className="h-12 w-12 border-2 border-primary/20 relative flex-shrink-0">
-          {voter.photoUrl && canSeeContactInfo ? (
+          {voter.photoUrl && (canSeeContactInfo || !voter.assignedAgentId) ? (
             <Image src={voter.photoUrl} alt={voter.name} fill className="object-cover rounded-full" sizes='48px' />
           ) : (
             <AvatarFallback>{voter.name.charAt(0)}</AvatarFallback>
@@ -162,7 +162,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
               </p>
             </div>
           )}
-          {voter.phone && canSeeContactInfo && (
+          {voter.phone && (canSeeContactInfo || !voter.assignedAgentId) && (
              <div className="flex items-start gap-3">
                 <Phone className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <a href={`tel:+91${voter.phone.replace(/\D/g, '')}`} className="text-muted-foreground hover:text-primary hover:underline">
@@ -176,7 +176,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                 <p className="text-muted-foreground">{voter.address}</p>
             </div>
           )}
-          {voter.fullAddress && (
+          {voter.fullAddress && (canSeeContactInfo || !voter.assignedAgentId) && (
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
                 <p className="text-muted-foreground">{voter.fullAddress}</p>
@@ -191,8 +191,11 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
             <div className="flex-grow">
               <StatusUpdater voterId={voter.id} initialStatus={voter.status} />
             </div>
-            <IdentifyButtonWithConfirm />
-            <VoterEditDialog voter={voter} />
+            <div className="flex-shrink-0 flex items-center gap-1">
+              <IdentifyButtonWithConfirm />
+              {canAssign && <AssignAgentDialog agents={agents} voter={voter} />}
+              <VoterEditDialog voter={voter} />
+            </div>
           </div>
         </div>
       ) : (

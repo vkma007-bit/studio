@@ -10,6 +10,8 @@ import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Users } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { AgentVotersDialog } from '@/components/agent-voters-dialog';
+import { AgentStats } from '@/components/agent-stats';
+
 
 export default function HomePage() {
   const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
@@ -27,6 +29,7 @@ export default function HomePage() {
     return query(collection(firestore, 'roles_manager'));
   }, [firestore, user, role]);
   const { data: managersData, isLoading: managersLoading } = useCollection(managersQuery);
+
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
@@ -117,15 +120,11 @@ export default function HomePage() {
                                 <AccordionTrigger>
                                     <div className="flex justify-between items-center w-full pr-4">
                                         <span className="font-medium">{agent.name}</span>
-                                        <div className='flex items-center gap-2'>
-                                            <AgentVotersDialog agentId={agent.id} agentName={agent.name} />
-                                        </div>
+                                        <AgentVotersDialog agentId={agent.id} agentName={agent.name} />
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent>
-                                  <p className="text-muted-foreground text-sm px-4 py-2">
-                                    Click 'View Voters' to see assigned voters and their current status breakdown.
-                                  </p>
+                                    <AgentStats agentId={agent.id} />
                                 </AccordionContent>
                             </AccordionItem>
                             ))}
