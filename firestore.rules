@@ -40,6 +40,11 @@ service cloud.firestore {
     function isCampaignManager() {
       return exists(/databases/$(database)/documents/roles_campaign_manager/$(request.auth.uid));
     }
+
+    function canViewDirectory() {
+      return exists(/databases/$(database)/documents/agents/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.canViewDirectory == true;
+    }
     
     // Helper to check if a field was not changed in an update operation.
     function isUnchanged(fieldName) {
@@ -51,19 +56,24 @@ service cloud.firestore {
      * Rules for the `voters` collection.
      */
     match /voters/{voterId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if isSignedIn(); // Create is handled by AddVoterDialog which is only visible to Admin/Manager/SuperAdmin
+      // GET: Allow if user is privileged OR is assigned to the voter.
+      allow get: if isSuperAdmin() || isAdmin() || isManager() || canViewDirectory()
+                   || (resource.data.assignedAgentId != null && request.auth.uid == resource.data.assignedAgentId);
+
+      // LIST: Allow if user is privileged and can view the directory.
+      // Queries from regular agents for their own voters are implicitly allowed
+      // because they pass the `get` rule constraint.
+      allow list: if isSuperAdmin() || isAdmin() || isManager() || canViewDirectory();
+
+      // CREATE: Allow only for privileged roles that can add voters.
+      allow create: if isSuperAdmin() || isAdmin() || isManager();
 
       allow update: if
-        // Super Admins/Admins can do anything.
-        isSuperAdmin() || isAdmin() ||
-        // Managers have broad update permissions, controlled by the UI.
-        (isManager()) ||
+        // Super Admins/Admins/Managers have broad update permissions.
+        isSuperAdmin() || isAdmin() || isManager() ||
         // Agents can update some fields, but are explicitly blocked from changing others.
         (
-          isSignedIn() && !isManager() &&
-          // Fields agents CANNOT change
+          isSignedIn() &&
           isUnchanged('partNo') &&
           isUnchanged('serialNo') &&
           isUnchanged('name') &&
@@ -94,8 +104,9 @@ service cloud.firestore {
       allow create: if isSuperAdmin() || isAdmin();
       
       // Admins/SuperAdmins can update any field.
+      // A manager can update an agent they manage.
       // An agent can update their own profile, but only specific fields related to setup and device lock.
-      allow update: if isSuperAdmin() || isAdmin() ||
+      allow update: if isSuperAdmin() || isAdmin() || (isManager() && get(/databases/$(database)/documents/agents/$(agentId)).data.managerId == request.auth.uid) ||
                      (request.auth.uid == agentId &&
                       isUnchanged('managerId') &&
                       isUnchanged('deactivated') &&
