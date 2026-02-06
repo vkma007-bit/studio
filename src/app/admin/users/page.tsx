@@ -524,18 +524,20 @@ export default function UserManagementPage() {
                                       </AlertDialogContent>
                                     </AlertDialog>
                                   )}
-                                  <div className="flex items-center space-x-2">
-                                      <Switch
-                                          id={`status-switch-${dUser.id}`}
-                                          checked={!dUser.deactivated}
-                                          onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
-                                          disabled={dUser.id === user?.uid || dUser.role === 'superadmin'}
-                                          aria-label="Activate or Deactivate User"
-                                      />
-                                      <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
-                                          {dUser.deactivated ? 'Deactivated' : 'Active'}
-                                      </Label>
-                                  </div>
+                                  {dUser.id !== user?.uid && dUser.role !== 'superadmin' && (
+                                    <div className="flex items-center space-x-2">
+                                        <Switch
+                                            id={`status-switch-${dUser.id}`}
+                                            checked={!dUser.deactivated}
+                                            onCheckedChange={(checked) => handleToggleStatus(dUser, !checked)}
+                                            disabled={dUser.id === user?.uid || dUser.role === 'superadmin'}
+                                            aria-label="Activate or Deactivate User"
+                                        />
+                                        <Label htmlFor={`status-switch-${dUser.id}`} className='text-sm text-muted-foreground sr-only'>
+                                            {dUser.deactivated ? 'Deactivated' : 'Active'}
+                                        </Label>
+                                    </div>
+                                  )}
                                   <AlertDialog>
                                       <AlertDialogTrigger asChild>
                                           <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={dUser.id === user?.uid || dUser.role === 'superadmin'}>
