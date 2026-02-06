@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Download, Printer } from 'lucide-react';
 import Papa from 'papaparse';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -41,6 +42,7 @@ export default function DirectoryPage() {
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
   const [currentPage, setCurrentPage] = useState(1);
+  const [reportKeyword, setReportKeyword] = useState('');
   
   const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -201,6 +203,72 @@ export default function DirectoryPage() {
     link.click();
     document.body.removeChild(link);
   };
+  
+  const handleAddressReport = () => {
+    if (!voters) {
+      toast({ variant: 'destructive', title: 'Voters not loaded', description: 'Please wait for the voter list to load.' });
+      return;
+    }
+    if (!reportKeyword.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Keyword Required',
+        description: 'Please enter an address keyword to generate the report.',
+      });
+      return;
+    }
+
+    const keyword = reportKeyword.toLowerCase().trim();
+    const reportVoters = voters.filter(v =>
+      (v.address && v.address.toLowerCase().includes(keyword)) ||
+      (v.fullAddress && v.fullAddress.toLowerCase().includes(keyword))
+    );
+
+    if (reportVoters.length === 0) {
+      toast({
+        title: 'No Results Found',
+        description: `No voters found with an address containing "${reportKeyword}".`,
+      });
+      return;
+    }
+
+    const dataToExport = reportVoters.map(v => ({
+      'Part No': v.partNo,
+      'Serial No': v.serialNo,
+      'Name': v.name,
+      'Father Name': v.fatherName,
+      'Voter ID': v.epicId,
+      'Gender': v.gender,
+      'Age': v.age,
+      'Phone': canSeeContactInfo(v) ? v.phone || '' : '',
+      'Address': v.address || '',
+      'Full Address': v.fullAddress || '',
+      'Polling Station': v.pollingStationName || '',
+      'Polling Station Address': v.pollingStationAddress || '',
+      'Assigned To': v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned',
+      'Status': v.status,
+      'Sub Status': v.status === 'Ready for Vote' ? v.subStatus || '' : '',
+      'Notes': v.notes || '',
+      'Identified By': v.identifiedByAgentId ? agentsMap.get(v.identifiedByAgentId) || 'N/A' : '',
+    }));
+
+    const csv = Papa.unparse(dataToExport);
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const sanitizedKeyword = keyword.replace(/[^a-z0-9]/gi, '_');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `address_report_${sanitizedKeyword}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+        title: 'Report Generated',
+        description: `Your download for "${reportKeyword}" has started. Found ${reportVoters.length} voters.`
+    })
+  };
 
   const handlePrint = () => {
     const printWindow = window.open('', '_blank');
@@ -341,6 +409,26 @@ export default function DirectoryPage() {
             )}
         </div>
       </div>
+
+      {isAdmin && (
+        <Card className="mb-8">
+            <CardHeader>
+                <CardTitle>Generate Address Report</CardTitle>
+                <CardDescription>Enter a keyword to generate and download a CSV report of all voters whose address contains that keyword.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col sm:flex-row gap-2">
+                <Input 
+                    placeholder="e.g., 'Main Street', 'Apartment', a town name, etc."
+                    value={reportKeyword}
+                    onChange={(e) => setReportKeyword(e.target.value)}
+                />
+                <Button onClick={handleAddressReport} className="w-full sm:w-auto">
+                    <Download className="mr-2" />
+                    Generate & Download
+                </Button>
+            </CardContent>
+        </Card>
+      )}
 
       {votersLoading || agentsLoading ? (
         <p>Loading voters...</p>
