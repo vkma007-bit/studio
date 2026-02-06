@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
-import { collection, doc, writeBatch, query, setDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, query, setDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -223,10 +223,10 @@ export default function UserManagementPage() {
     if (!firestore) return;
     const agentRef = doc(firestore, 'agents', userToUnlock.id);
     try {
-        await setDoc(agentRef, {
+        await updateDoc(agentRef, {
             deviceId: null,
             deviceLockActive: false,
-        }, { merge: true });
+        });
         toast({
             title: 'Device Unlocked',
             description: `${userToUnlock.name} can now log in from a new device.`,
@@ -254,7 +254,7 @@ export default function UserManagementPage() {
 
     const agentRef = doc(firestore, 'agents', userToUpdate.id);
     try {
-      await setDoc(agentRef, { deactivated: isDeactivated }, { merge: true });
+      await updateDoc(agentRef, { deactivated: isDeactivated });
       toast({
         title: 'User Status Updated',
         description: `${userToUpdate.name} has been ${isDeactivated ? 'deactivated' : 'activated'}.`,
@@ -503,7 +503,7 @@ export default function UserManagementPage() {
                                   {dUser.id !== user?.uid && dUser.role !== 'superadmin' && (
                                     <EditUserDialog userToEdit={dUser} managersList={managersList} />
                                   )}
-                                  {dUser.role === 'agent' && dUser.deviceLockActive && settings.isDeviceLockEnabled && (
+                                  {dUser.deviceLockActive && settings.isDeviceLockEnabled && (
                                     <AlertDialog>
                                       <AlertDialogTrigger asChild>
                                           <Button variant="ghost" size="icon" className="text-amber-600 hover:text-amber-700" title="Unlock Device">
