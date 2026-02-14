@@ -4,7 +4,7 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, orderBy, getCountFromServer, startAfter, endBefore, limitToLast, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Download, Printer, Ban, Search, Loader2 } from 'lucide-react';
 import Papa from 'papaparse';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+const PAGE_SIZE = 20;
 
 export default function DirectoryPage() {
   const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
@@ -26,6 +28,12 @@ export default function DirectoryPage() {
   
   const [searchedVoters, setSearchedVoters] = useState<Voter[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [isPaginating, setIsPaginating] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalVoters, setTotalVoters] = useState<number | null>(null);
+  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot | null>(null);
+  const [firstDoc, setFirstDoc] = useState<QueryDocumentSnapshot | null>(null);
 
   const agentsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -52,9 +60,23 @@ export default function DirectoryPage() {
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
 
+  const getOrderByField = () => {
+    if (searchField === 'assignedAgentName') {
+        return 'name';
+    }
+    // For range filters, the first orderBy must be on the same field.
+    if (searchField !== 'partNo' && searchField !== 'serialNo') {
+        return searchField;
+    }
+    // For exact matches, we can order by name.
+    return 'name';
+  };
+
   useEffect(() => {
     if (!searchTerm.trim()) {
       setSearchedVoters(null);
+      setTotalVoters(null);
+      setCurrentPage(1);
       setIsSearching(false);
       return;
     }
@@ -67,12 +89,12 @@ export default function DirectoryPage() {
       }
       
       try {
-        let q;
         const votersRef = collection(firestore, 'voters');
         const trimmedSearchTerm = searchTerm.trim();
+        let q;
 
         if (searchField === 'partNo' || searchField === 'serialNo') {
-            q = query(votersRef, where(searchField, '==', trimmedSearchTerm), limit(100));
+            q = query(votersRef, where(searchField, '==', trimmedSearchTerm));
         } else if (searchField === 'assignedAgentName') {
             toast({ title: "Coming soon", description: "Search by assigned agent name is not yet implemented." });
             setIsSearching(false);
@@ -80,19 +102,36 @@ export default function DirectoryPage() {
         } else {
              q = query(votersRef, 
                 where(searchField, '>=', trimmedSearchTerm), 
-                where(searchField, '<=', trimmedSearchTerm + '\uf8ff'),
-                limit(100)
+                where(searchField, '<=', trimmedSearchTerm + '\uf8ff')
             );
         }
         
-        const querySnapshot = await getDocs(q);
+        // Reset pagination and get total count
+        setCurrentPage(1);
+        const countSnapshot = await getCountFromServer(q);
+        setTotalVoters(countSnapshot.data().count);
+        
+        if (countSnapshot.data().count === 0) {
+            setSearchedVoters([]);
+            setFirstDoc(null);
+            setLastDoc(null);
+            return;
+        }
+
+        // Fetch first page
+        const firstPageQuery = query(q, orderBy(getOrderByField()), limit(PAGE_SIZE));
+        const querySnapshot = await getDocs(firstPageQuery);
         const results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
+        
         setSearchedVoters(results);
+        setFirstDoc(querySnapshot.docs[0] || null);
+        setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
 
     } catch (e: any) {
         console.error("Search error:", e);
         toast({ variant: 'destructive', title: "Search Error", description: e.message });
         setSearchedVoters([]);
+        setTotalVoters(0);
     } finally {
         setIsSearching(false);
     }
@@ -100,6 +139,57 @@ export default function DirectoryPage() {
 
     return () => clearTimeout(debounceTimer);
   }, [searchTerm, searchField, canView, firestore, toast]);
+
+  const handlePagination = async (direction: 'next' | 'prev') => {
+      if (!firestore) return;
+      
+      const votersRef = collection(firestore, 'voters');
+      const trimmedSearchTerm = searchTerm.trim();
+      let q;
+
+      if (searchField === 'partNo' || searchField === 'serialNo') {
+        q = query(votersRef, where(searchField, '==', trimmedSearchTerm));
+      } else {
+        q = query(votersRef, 
+          where(searchField, '>=', trimmedSearchTerm), 
+          where(searchField, '<=', trimmedSearchTerm + '\uf8ff')
+        );
+      }
+      
+      setIsPaginating(true);
+      try {
+        let pageQuery;
+        if (direction === 'next' && lastDoc) {
+          pageQuery = query(q, orderBy(getOrderByField()), startAfter(lastDoc), limit(PAGE_SIZE));
+        } else if (direction === 'prev' && firstDoc) {
+          pageQuery = query(q, orderBy(getOrderByField()), endBefore(firstDoc), limitToLast(PAGE_SIZE));
+        } else {
+            setIsPaginating(false);
+            return;
+        }
+
+        const querySnapshot = await getDocs(pageQuery);
+        let results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
+        
+        if(direction === 'prev') {
+            results.reverse();
+        }
+
+        if (results.length > 0) {
+            setSearchedVoters(results);
+            setFirstDoc(querySnapshot.docs[0]);
+            setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 1]);
+            setCurrentPage(prev => direction === 'next' ? prev + 1 : prev - 1);
+        } else {
+            toast({ title: "No more results" });
+        }
+      } catch (e: any) {
+         toast({ variant: 'destructive', title: "Pagination Error", description: e.message });
+      } finally {
+        setIsPaginating(false);
+      }
+  };
+
 
   const canSeeContactInfo = (voter: Voter) => {
     const isPrivileged = role === 'admin' || role === 'superadmin' || role === 'manager';
@@ -177,6 +267,8 @@ export default function DirectoryPage() {
     )
   }
   
+  const totalPages = totalVoters ? Math.ceil(totalVoters / PAGE_SIZE) : 0;
+  
   return (
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
@@ -237,8 +329,12 @@ export default function DirectoryPage() {
       
       {searchedVoters ? (
         <>
-            <p className="mb-4 text-muted-foreground">{searchedVoters.length > 99 ? 'Over 100' : searchedVoters.length} voter(s) found. Results are limited to 100 for performance.</p>
+            <p className="mb-4 text-muted-foreground">
+                Found {totalVoters} voter(s). 
+                {totalVoters && totalVoters > 0 && ` Displaying page ${currentPage} of ${totalPages}.`}
+            </p>
             {searchedVoters.length > 0 ? (
+                <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {searchedVoters.map((voter) => (
                     <VoterCard 
@@ -250,6 +346,30 @@ export default function DirectoryPage() {
                     />
                     ))}
                 </div>
+                {totalVoters && totalVoters > PAGE_SIZE && (
+                    <div className="flex justify-center items-center gap-4 mt-8">
+                        <Button
+                            variant="outline"
+                            onClick={() => handlePagination('prev')}
+                            disabled={currentPage === 1 || isPaginating}
+                        >
+                            {isPaginating && currentPage > 1 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Previous
+                        </Button>
+                        <span>
+                            Page {currentPage} of {totalPages}
+                        </span>
+                        <Button
+                            variant="outline"
+                            onClick={() => handlePagination('next')}
+                            disabled={currentPage === totalPages || isPaginating}
+                        >
+                             {isPaginating && currentPage < totalPages ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Next
+                        </Button>
+                    </div>
+                )}
+                </>
             ) : (
                  <div className="text-center py-10">
                     <p className="text-lg font-semibold">
