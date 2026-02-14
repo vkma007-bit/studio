@@ -4,7 +4,7 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, getDocs, getCountFromServer, limit, orderBy, where, startAfter, DocumentData, DocumentSnapshot } from 'firebase/firestore';
+import { collection, query, getDocs, getCountFromServer, limit, orderBy, where, startAfter, DocumentData, DocumentSnapshot, Query } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -51,6 +51,7 @@ function DirectoryContent() {
   // Data and loading state
   const [voters, setVoters] = useState<Voter[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
 
   // Pagination state
@@ -70,6 +71,11 @@ function DirectoryContent() {
 
   const buildQuery = useCallback((forCount: boolean): Query<DocumentData> | null => {
     if (!firestore) return null;
+
+    // Do not query if there's no search or filter.
+    if (!debouncedSearchTerm && statusFilter === 'All') {
+      return null;
+    }
 
     let q = query(collection(firestore, 'voters'));
 
@@ -93,8 +99,6 @@ function DirectoryContent() {
               q = query(q, where('assignedAgentId', '==', 'no-agent-found'));
             }
         } else if (searchField === 'address') {
-            // Firestore doesn't support OR queries on different fields client-side.
-            // This is a limitation we must accept for now. We will search `address` only.
             const searchTermLower = debouncedSearchTerm.toLowerCase();
             q = query(q, where('address', '>=', searchTermLower), where('address', '<=', searchTermLower + '\uf8ff'));
         } else if (searchField === 'name' || searchField === 'fatherName' || searchField === 'epicId' || searchField === 'phone') {
@@ -114,9 +118,17 @@ function DirectoryContent() {
   useEffect(() => {
     const executeQuery = async () => {
       const baseQuery = buildQuery(false);
-      if (!baseQuery) return;
+      
+      if (!baseQuery) {
+        setVoters([]);
+        setTotalCount(0);
+        setIsLoading(false);
+        setHasSearched(false);
+        return;
+      }
       
       setIsLoading(true);
+      setHasSearched(true);
 
       try {
         // Get total count
@@ -262,9 +274,13 @@ function DirectoryContent() {
               </div>
           ) : (
              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-20 text-center">
-              <p className="text-lg font-medium text-foreground">No Voters Found</p>
+              <p className="text-lg font-medium text-foreground">
+                {hasSearched ? 'No Voters Found' : 'Begin a Search'}
+              </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Your search or filter returned no results. Try a different search term.
+                {hasSearched
+                  ? 'Your search or filter returned no results. Try a different search term.'
+                  : 'Use the search bar and filters above to find voters in the directory.'}
               </p>
             </div>
           )}
