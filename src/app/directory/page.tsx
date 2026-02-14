@@ -73,7 +73,14 @@ export default function DirectoryPage() {
     // Search term filter
     if (searchTerm.trim()) {
       const trimmedSearchTerm = searchTerm.toLowerCase().trim();
+      const exactSearchTerm = searchTerm.trim();
+
       tempVoters = tempVoters.filter(voter => {
+        if (searchField === 'partNo' || searchField === 'serialNo') {
+            const value = voter[searchField];
+            return String(value) === exactSearchTerm;
+        }
+
         if (searchField === 'assignedAgentName') {
             const agentName = voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId)?.toLowerCase() : 'unassigned';
             return agentName?.includes(trimmedSearchTerm);
