@@ -1,10 +1,10 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useFirestore } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, getDocs, getCountFromServer, limit, orderBy, where, startAfter, endBefore, Query, DocumentData, DocumentSnapshot } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -12,147 +12,182 @@ import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Download, Printer, AlertTriangle } from 'lucide-react';
 import Papa from 'papaparse';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useCollection as useAgents } from '@/firebase';
 
 const ITEMS_PER_PAGE = 20;
 
 const STATUS_OPTIONS: VoterStatus[] = [
-    "New",
-    "Identified",
-    "Not Contacted",
-    "Contacted Once",
-    "Contacted Twice",
-    "Contacted Thrice",
-    "Supportive",
-    "Not Supportive",
-    "Absent Vote",
-    "Ready for Vote",
-    "Polling Completed"
+    "New", "Identified", "Not Contacted", "Contacted Once", "Contacted Twice", "Contacted Thrice",
+    "Supportive", "Not Supportive", "Absent Vote", "Ready for Vote", "Polling Completed"
 ];
+
+// Debounce hook to prevent excessive queries while typing
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+  return debouncedValue;
+}
+
 
 function DirectoryContent() {
   const { user, role } = useAuthRole();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
+  // Search and filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
+
+  // Data and loading state
+  const [voters, setVoters] = useState<Voter[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+
+  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  
-  const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'voters'));
-  }, [firestore, user]);
-
-  const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
-
-  const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'agents'));
-  }, [firestore, user]);
-
-  const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
+  const [pageSnapshots, setPageSnapshots] = useState<{ [page: number]: DocumentSnapshot<DocumentData> }>({});
 
   const isAdmin = role === 'admin' || role === 'superadmin';
 
-  const filteredVoters = useMemo(() => {
-    if (!voters) return [];
-    
-    let filtered = voters;
-
-    if (isAdmin && statusFilter !== 'All') {
-      filtered = filtered.filter(voter => voter.status === statusFilter);
-    }
-    
-    if (searchTerm.trim()) {
-        const trimmedSearchTerm = searchTerm.toLowerCase().trim();
-
-        if (searchField === 'assignedAgentName') {
-            const agentNameMatches = agents
-                ?.filter(a => a.name.toLowerCase().includes(trimmedSearchTerm))
-                .map(a => a.id) ?? [];
-            
-            const isSearchingUnassigned = 'unassigned'.includes(trimmedSearchTerm);
-
-            filtered = filtered.filter(voter => {
-                const isAssignedToMatchingAgent = voter.assignedAgentId ? agentNameMatches.includes(voter.assignedAgentId) : false;
-                const isUnassignedAndMatches = isSearchingUnassigned && !voter.assignedAgentId;
-                return isAssignedToMatchingAgent || isUnassignedAndMatches;
-            });
-        } else {
-            filtered = filtered.filter((voter) => {
-                if (searchField === 'address') {
-                    const address = voter.address?.toLowerCase() || '';
-                    const fullAddress = voter.fullAddress?.toLowerCase() || '';
-                    return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
-                }
-
-                const valueToSearch = voter[searchField as keyof Voter];
-                if (valueToSearch !== undefined && valueToSearch !== null) {
-                    const stringValue = String(valueToSearch).toLowerCase();
-                    
-                    if (searchField === 'partNo' || searchField === 'serialNo') {
-                        return stringValue === trimmedSearchTerm;
-                    } else {
-                        return stringValue.includes(trimmedSearchTerm);
-                    }
-                }
-                return false;
-            });
-        }
-    }
-
-    const dataToSort = [...filtered];
-    dataToSort.sort((a, b) => {
-      const partNoA = parseInt(a.partNo, 10) || 0;
-      const partNoB = parseInt(b.partNo, 10) || 0;
-      if (partNoA !== partNoB) {
-        return partNoA - partNoB;
-      }
-      const serialNoA = parseInt(a.serialNo, 10) || 0;
-      const serialNoB = parseInt(b.serialNo, 10) || 0;
-      return serialNoA - serialNoB;
-    });
-    
-    return dataToSort;
-  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents]);
-
-  const paginatedVoters = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredVoters.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredVoters, currentPage]);
-
-  const totalPages = Math.ceil(filteredVoters.length / ITEMS_PER_PAGE);
-
+  // Fetch agents separately for mapping names
+  const agentsQuery = useMemo(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
+  const { data: agents, isLoading: agentsLoading } = useAgents<Agent>(agentsQuery);
+  
   const agentsMap = useMemo(() => {
     if (!agents) return new Map<string, string>();
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
-  
+
+  const buildQuery = useCallback((forCount: boolean): Query<DocumentData> | null => {
+    if (!firestore) return null;
+
+    let q = query(collection(firestore, 'voters'));
+
+    // Status Filter (Admins only)
+    if (isAdmin && statusFilter !== 'All') {
+      q = query(q, where('status', '==', statusFilter));
+    }
+
+    // Search Term Filter
+    if (debouncedSearchTerm) {
+        if (searchField === 'partNo' || searchField === 'serialNo') {
+            q = query(q, where(searchField, '==', debouncedSearchTerm));
+        } else if (searchField === 'assignedAgentName') {
+            const agentIds = agents
+                ?.filter(a => a.name.toLowerCase().includes(debouncedSearchTerm.toLowerCase()))
+                .map(a => a.id) ?? [];
+            if (agentIds.length > 0) {
+              q = query(q, where('assignedAgentId', 'in', agentIds));
+            } else {
+              // No agents match, so query for a non-existent ID to return no results
+              q = query(q, where('assignedAgentId', '==', 'no-agent-found'));
+            }
+        } else if (searchField === 'address') {
+            // Firestore doesn't support OR queries on different fields client-side.
+            // This is a limitation we must accept for now. We will search `address` only.
+            const searchTermLower = debouncedSearchTerm.toLowerCase();
+            q = query(q, where('address', '>=', searchTermLower), where('address', '<=', searchTermLower + '\uf8ff'));
+        } else if (searchField === 'name' || searchField === 'fatherName' || searchField === 'epicId' || searchField === 'phone') {
+            const searchTermLower = debouncedSearchTerm.toLowerCase();
+            q = query(q, where(searchField, '>=', searchTermLower), where(searchField, '<=', searchTermLower + '\uf8ff'));
+        }
+    }
+    
+    // Order by is required for pagination
+    if (!forCount) {
+      q = query(q, orderBy('partNo'), orderBy('serialNo'));
+    }
+
+    return q;
+  }, [firestore, isAdmin, statusFilter, debouncedSearchTerm, searchField, agents]);
+
+  useEffect(() => {
+    const executeQuery = async () => {
+      const baseQuery = buildQuery(false);
+      if (!baseQuery) return;
+      
+      setIsLoading(true);
+
+      try {
+        // Get total count
+        const countQuery = buildQuery(true);
+        if (countQuery) {
+            const countSnap = await getCountFromServer(countQuery);
+            setTotalCount(countSnap.data().count);
+        } else {
+            setTotalCount(0);
+        }
+
+        // Paginate and get docs
+        let paginatedQuery = baseQuery;
+        if (currentPage > 1 && pageSnapshots[currentPage]) {
+          paginatedQuery = query(paginatedQuery, startAfter(pageSnapshots[currentPage]));
+        }
+        paginatedQuery = query(paginatedQuery, limit(ITEMS_PER_PAGE));
+        
+        const docSnap = await getDocs(paginatedQuery);
+        
+        if (!docSnap.empty) {
+          const lastVisible = docSnap.docs[docSnap.docs.length - 1];
+          setPageSnapshots(prev => ({ ...prev, [currentPage + 1]: lastVisible }));
+        }
+
+        const fetchedVoters = docSnap.docs.map(doc => ({ ...doc.data(), id: doc.id } as Voter));
+        setVoters(fetchedVoters);
+
+      } catch (error: any) {
+        console.error("Error fetching voters:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch voters. You may not have permission.'});
+        setVoters([]);
+        setTotalCount(0);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    executeQuery();
+  }, [buildQuery, currentPage, toast]);
+
+  // Reset pagination when search/filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+    setPageSnapshots({});
+  }, [debouncedSearchTerm, searchField, statusFilter]);
+
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+
   const canSeeContactInfo = (voter: Voter) => {
     const isPrivileged = role === 'admin' || role === 'superadmin' || role === 'manager';
     const isAssigned = user && user.uid === voter.assignedAgentId;
     return isPrivileged || isAssigned;
   }
 
-  const handleExport = () => {
-    if (!filteredVoters) return;
-    const dataToExport = filteredVoters.map(v => ({
-      'Part No': v.partNo,
-      'Serial No': v.serialNo,
-      'Name': v.name,
-      'Father Name': v.fatherName,
-      'Voter ID': v.epicId,
-      'Gender': v.gender,
-      'Age': v.age,
+  const handleExport = async () => {
+    const fullQuery = buildQuery(false);
+    if (!fullQuery) return;
+
+    toast({ title: 'Preparing Export', description: 'Fetching all matching voters, please wait...' });
+    
+    const snapshot = await getDocs(fullQuery);
+    const dataToExport = snapshot.docs.map(doc => doc.data() as Voter).map(v => ({
+      'Part No': v.partNo, 'Serial No': v.serialNo, 'Name': v.name, 'Father Name': v.fatherName,
+      'Voter ID': v.epicId, 'Gender': v.gender, 'Age': v.age,
       'Phone': canSeeContactInfo(v) ? v.phone || '' : '',
-      'Address': v.address || '',
-      'Full Address': v.fullAddress || '',
-      'Polling Station': v.pollingStationName || '',
-      'Polling Station Address': v.pollingStationAddress || '',
+      'Address': v.address || '', 'Full Address': v.fullAddress || '',
+      'Polling Station': v.pollingStationName || '', 'Polling Station Address': v.pollingStationAddress || '',
       'Assigned To': v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned',
-      'Status': v.status,
-      'Sub Status': v.status === 'Ready for Vote' ? v.subStatus || '' : '',
+      'Status': v.status, 'Sub Status': v.status === 'Ready for Vote' ? v.subStatus || '' : '',
       'Notes': v.notes || '',
       'Identified By': v.identifiedByAgentId ? agentsMap.get(v.identifiedByAgentId) || 'N/A' : '',
     }));
@@ -170,111 +205,31 @@ function DirectoryContent() {
   };
 
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      alert('Could not open print window. Please disable your pop-up blocker.');
-      return;
-    }
-
-    const tableRows = filteredVoters.map(v => `
-      <tr>
-        <td>${v.partNo}</td>
-        <td>${v.serialNo}</td>
-        <td>${v.name}</td>
-        <td>${v.fatherName}</td>
-        <td>${v.epicId}</td>
-        <td>${v.age}</td>
-        <td>${v.gender}</td>
-        <td>${canSeeContactInfo(v) ? v.phone || '' : 'Protected'}</td>
-        <td>${v.status}</td>
-        <td>${v.status === 'Ready for Vote' ? v.subStatus || '' : ''}</td>
-        <td>${v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned'}</td>
-      </tr>
-    `).join('');
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Voter List</title>
-          <style>
-            body { font-family: sans-serif; -webkit-print-color-adjust: exact; }
-            table { width: 100%; border-collapse: collapse; font-size: 10px; }
-            th, td { border: 1px solid #dddddd; text-align: left; padding: 4px; word-break: break-word; }
-            tr:nth-child(even) { background-color: #f2f2f2; }
-            h2 { font-size: 16px; }
-            @media print {
-              #print-button { display: none; }
-            }
-          </style>
-        </head>
-        <body>
-          <h2>Voter List (${filteredVoters.length} records)</h2>
-          <button id="print-button" onclick="window.print()">Print</button>
-          <table>
-            <thead>
-              <tr>
-                <th>Part No</th>
-                <th>Serial No</th>
-                <th>Name</th>
-                <th>Father Name</th>
-                <th>Voter ID</th>
-                <th>Age</th>
-                <th>Gender</th>
-                <th>Phone</th>
-                <th>Status</th>
-                <th>Sub Status</th>
-                <th>Assigned To</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${tableRows}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
+    toast({ title: 'Print function is disabled for now.'});
   };
-  
+
   return (
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
-          Voter Directory ({votersLoading ? '...' : filteredVoters.length})
+          Voter Directory ({totalCount})
         </h1>
         <div className='flex gap-2 items-center flex-wrap'>
             {isAdmin && (
-              <Select value={statusFilter} onValueChange={(value) => {
-                setStatusFilter(value as VoterStatus | 'All');
-                setCurrentPage(1);
-              }}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
+              <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as VoterStatus | 'All')}>
+                <SelectTrigger className="w-[180px]"><SelectValue placeholder="Filter by status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Statuses</SelectItem>
-                  {STATUS_OPTIONS.map(status => (
-                    <SelectItem key={status} value={status}>{status}</SelectItem>
-                  ))}
+                  {STATUS_OPTIONS.map(status => (<SelectItem key={status} value={status}>{status}</SelectItem>))}
                 </SelectContent>
               </Select>
             )}
-            <Select value={searchField} onValueChange={(value) => {
-              setSearchField(value as keyof Voter | 'assignedAgentName');
-              setSearchTerm('');
-              setCurrentPage(1);
-            }}>
-                <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="Search by" />
-                </SelectTrigger>
+            <Select value={searchField} onValueChange={(value) => setSearchField(value as keyof Voter | 'assignedAgentName')}>
+                <SelectTrigger className="w-[140px]"><SelectValue placeholder="Search by" /></SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="name">Name</SelectItem>
-                    <SelectItem value="partNo">Part No.</SelectItem>
-                    <SelectItem value="serialNo">Serial No.</SelectItem>
-                    <SelectItem value="epicId">Voter ID</SelectItem>
-                    <SelectItem value="phone">Phone</SelectItem>
-                    <SelectItem value="address">Address</SelectItem>
+                    <SelectItem value="name">Name</SelectItem><SelectItem value="partNo">Part No.</SelectItem>
+                    <SelectItem value="serialNo">Serial No.</SelectItem><SelectItem value="epicId">Voter ID</SelectItem>
+                    <SelectItem value="phone">Phone</SelectItem><SelectItem value="address">Address</SelectItem>
                     <SelectItem value="assignedAgentName">Assigned Agent</SelectItem>
                 </SelectContent>
             </Select>
@@ -282,61 +237,46 @@ function DirectoryContent() {
               placeholder={`Search by ${searchField}...`}
               className="max-w-xs"
               value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
-            {isAdmin && (
-                <>
-                    <Button variant="outline" onClick={handleExport} disabled={filteredVoters.length === 0}>
-                        <Download className="mr-2" />
-                        Export
-                    </Button>
-                    <Button variant="outline" onClick={handlePrint} disabled={filteredVoters.length === 0}>
-                        <Printer className="mr-2" />
-                        Print
-                    </Button>
-                </>
-            )}
-            {(role === 'admin' || role === 'manager' || role === 'superadmin') && agents && (
-              <AddVoterDialog agents={agents} currentUserRole={role} />
-            )}
+            {isAdmin && (<>
+                <Button variant="outline" onClick={handleExport} disabled={totalCount === 0}><Download className="mr-2" />Export</Button>
+                <Button variant="outline" onClick={handlePrint} disabled={totalCount === 0}><Printer className="mr-2" />Print</Button>
+            </>)}
+            {(isAdmin || role === 'manager') && agents && (<AddVoterDialog agents={agents} currentUserRole={role} />)}
         </div>
       </div>
 
-      {votersLoading || agentsLoading ? (
-        <p>Loading directory...</p>
+      {isLoading ? (
+        <p>Loading voters...</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {paginatedVoters.map((voter) => (
-              <VoterCard 
-                key={voter.id} 
-                voter={voter} 
-                variant="basic"
-                agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
-                agents={agents || []}
-              />
-            ))}
-          </div>
-          <div className="flex justify-center items-center gap-4 mt-8">
-            <Button
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-            >
-              Previous
-            </Button>
-            <span>
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-            >
-              Next
-            </Button>
-          </div>
+          {voters.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {voters.map((voter) => (
+                  <VoterCard 
+                    key={voter.id} voter={voter} variant="basic"
+                    agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
+                    agents={agents || []}
+                  />
+                ))}
+              </div>
+          ) : (
+             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-20 text-center">
+              <p className="text-lg font-medium text-foreground">No Voters Found</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Your search or filter returned no results. Try a different search term.
+              </p>
+            </div>
+          )}
+          
+          {totalCount > ITEMS_PER_PAGE && (
+            <div className="flex justify-center items-center gap-4 mt-8">
+              <Button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</Button>
+              <span>Page {currentPage} of {totalPages}</span>
+              <Button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</Button>
+            </div>
+          )}
         </>
       )}
     </div>
