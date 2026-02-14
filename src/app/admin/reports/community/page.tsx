@@ -128,6 +128,16 @@ export default function CommunityReportPage() {
     generateReport(filterFn, 'chowdary_report.csv', 'No voters matching the Chowdary community criteria were found.');
   };
 
+  const handleGenerateCommonNameReport = () => {
+    const keywords = ['rao', 'venkat', 'srinivas', 'srinu', 'nages', 'lakshmi', 'laxmi', 'suba', 'subha', 'krishna', 'ramana', 'venkata'];
+    const filterFn = (voter: Voter) => {
+        const name = voter.name?.toLowerCase() || '';
+        const fatherName = voter.fatherName?.toLowerCase() || '';
+        return keywords.some(keyword => name.includes(keyword) || fatherName.includes(keyword));
+    };
+    generateReport(filterFn, 'common_name_report.csv', 'No voters with common names were found.');
+  };
+
   if (isRoleLoading || votersLoading || agentsLoading || (role && role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
@@ -189,6 +199,21 @@ export default function CommunityReportPage() {
                 >
                     <Download className="mr-2" />
                     {processingReport === 'chowdary_report.csv' ? 'Generating...' : 'Generate Report'}
+                </Button>
+            </div>
+          </div>
+          <div className="p-4 border rounded-lg">
+            <div className="flex justify-between items-center">
+                <div>
+                    <h3 className="font-semibold">Common Name Report</h3>
+                    <p className="text-sm text-muted-foreground">Finds voters with common names like Rao, Venkat, etc.</p>
+                </div>
+                <Button
+                    disabled={!!processingReport || votersLoading}
+                    onClick={handleGenerateCommonNameReport}
+                >
+                    <Download className="mr-2" />
+                    {processingReport === 'common_name_report.csv' ? 'Generating...' : 'Generate Report'}
                 </Button>
             </div>
           </div>
