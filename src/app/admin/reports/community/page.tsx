@@ -115,6 +115,19 @@ export default function CommunityReportPage() {
     generateReport(filterFn, 'muslim_community_report.csv', 'No voters matching the community criteria were found.');
   };
 
+  const handleGenerateChowdaryReport = () => {
+    const regex = new RegExp(
+      '\\b(Chowdary|Choudhary|Chowdhary|Choudary|Chowdari|Kamma|Lagadapati|Mullapudi|Daggubati|Nandamuri|Akkineni|Kamineni|Yalamanchili|Yelamanchili|Gottipati|Maganti|Paritala|Rayapati|Yerramneni|Vasireddy|Kodali|Cherukuri|Chitturi|Potluri|Gummadi|Tummala|Gogineni|Atluri|Katragadda|Alapati|Devineni|Kakarla|Mandava|Paladugu|Uppalapati|Adusumilli|Chalasani|Madala|Koneru|Jasti|Kosaraju|Nimmagadda|Vallabhaneni|Koganti|Garapati|Puvvada|Sakhamuri|Chennupati|Veerapaneni|Velagapudi|Venigalla|Ratakonda|Pinnamaneni|Mikkilineni|Parvathaneni|Malineni|Nutalapati|Payyavula|Annabattula|Pidikiti|Inampudi|Kunapaneni|Donepudi|Nadendla|Chappidi|Voleti|Namburi)\\b',
+      'i'
+    );
+    const filterFn = (voter: Voter) => {
+        const name = voter.name || '';
+        const fatherName = voter.fatherName || '';
+        return regex.test(name) || regex.test(fatherName);
+    };
+    generateReport(filterFn, 'chowdary_report.csv', 'No voters matching the Chowdary community criteria were found.');
+  };
+
   if (isRoleLoading || votersLoading || agentsLoading || (role && role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>
   }
@@ -161,6 +174,21 @@ export default function CommunityReportPage() {
                 >
                     <Download className="mr-2" />
                     {processingReport === 'muslim_community_report.csv' ? 'Generating...' : 'Generate Report'}
+                </Button>
+            </div>
+          </div>
+          <div className="p-4 border rounded-lg">
+            <div className="flex justify-between items-center">
+                <div>
+                    <h3 className="font-semibold">Chowdary Community Report</h3>
+                    <p className="text-sm text-muted-foreground">Finds voters based on a list of common names.</p>
+                </div>
+                <Button
+                    disabled={!!processingReport || votersLoading}
+                    onClick={handleGenerateChowdaryReport}
+                >
+                    <Download className="mr-2" />
+                    {processingReport === 'chowdary_report.csv' ? 'Generating...' : 'Generate Report'}
                 </Button>
             </div>
           </div>
