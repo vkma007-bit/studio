@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer, AlertTriangle } from 'lucide-react';
 import Papa from 'papaparse';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -30,61 +30,28 @@ const STATUS_OPTIONS: VoterStatus[] = [
     "Polling Completed"
 ];
 
-
-export default function DirectoryPage() {
-  const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
+function DirectoryContent() {
+  const { user, role } = useAuthRole();
   const firestore = useFirestore();
-  const router = useRouter();
-  const { toast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
   const [currentPage, setCurrentPage] = useState(1);
-
-  const canView = useMemo(() => {
-    if (isUserLoading || isRoleLoading) return undefined; // loading state
-    return role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
-  }, [isUserLoading, isRoleLoading, role, agentProfile]);
   
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !canView) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'voters'));
-  }, [firestore, user, canView]);
+  }, [firestore, user]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !canView) return null;
+    if (!firestore || !user) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, user, canView]);
+  }, [firestore, user]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
-
-  useEffect(() => {
-    // Wait until the permission check is complete
-    if (canView === undefined) return;
-
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    
-    if (agentProfile?.requiresPasswordChange) {
-      router.push('/setup-account');
-      return;
-    }
-
-    // If permission is explicitly denied, redirect
-    if (canView === false) {
-      toast({
-        variant: 'destructive',
-        title: 'Access Denied',
-        description: 'The voter directory is not available for your role.',
-      });
-      router.push('/my-voters');
-    }
-  }, [canView, user, agentProfile, router, toast]);
 
   const isAdmin = role === 'admin' || role === 'superadmin';
 
@@ -93,12 +60,10 @@ export default function DirectoryPage() {
     
     let filtered = voters;
 
-    // 1. Filter by status
     if (isAdmin && statusFilter !== 'All') {
       filtered = filtered.filter(voter => voter.status === statusFilter);
     }
     
-    // 2. Filter by search term
     if (searchTerm.trim()) {
         const trimmedSearchTerm = searchTerm.toLowerCase().trim();
 
@@ -127,10 +92,8 @@ export default function DirectoryPage() {
                     const stringValue = String(valueToSearch).toLowerCase();
                     
                     if (searchField === 'partNo' || searchField === 'serialNo') {
-                        // Exact match for partNo and serialNo
                         return stringValue === trimmedSearchTerm;
                     } else {
-                        // "Contains" match for other fields
                         return stringValue.includes(trimmedSearchTerm);
                     }
                 }
@@ -139,7 +102,6 @@ export default function DirectoryPage() {
         }
     }
 
-    // 3. Sort the result
     const dataToSort = [...filtered];
     dataToSort.sort((a, b) => {
       const partNoA = parseInt(a.partNo, 10) || 0;
@@ -210,8 +172,8 @@ export default function DirectoryPage() {
   const handlePrint = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-        toast({ variant: 'destructive', title: 'Could not open print window. Please disable your pop-up blocker.' });
-        return;
+      alert('Could not open print window. Please disable your pop-up blocker.');
+      return;
     }
 
     const tableRows = filteredVoters.map(v => `
@@ -274,16 +236,12 @@ export default function DirectoryPage() {
     printWindow.document.close();
     printWindow.focus();
   };
-
-  if (canView === undefined || !user || agentProfile?.requiresPasswordChange) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>;
-  }
   
   return (
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
-          Voter Directory ({filteredVoters.length})
+          Voter Directory ({votersLoading ? '...' : filteredVoters.length})
         </h1>
         <div className='flex gap-2 items-center flex-wrap'>
             {isAdmin && (
@@ -348,7 +306,7 @@ export default function DirectoryPage() {
       </div>
 
       {votersLoading || agentsLoading ? (
-        <p>Loading voters...</p>
+        <p>Loading directory...</p>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -383,4 +341,46 @@ export default function DirectoryPage() {
       )}
     </div>
   );
+}
+
+
+export default function DirectoryPage() {
+  const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
+  const router = useRouter();
+
+  if (isUserLoading || isRoleLoading) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  }
+
+  if (!user) {
+    router.push('/login');
+    return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
+  }
+  
+  if (agentProfile?.requiresPasswordChange) {
+    router.push('/setup-account');
+    return <div className="flex items-center justify-center h-screen">Redirecting...</div>;
+  }
+
+  const canView = role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
+
+  if (!canView) {
+    return (
+      <div className="container mx-auto p-4 md:p-8">
+        <Card className="max-w-2xl mx-auto border-destructive">
+          <CardHeader className="text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 mb-4">
+                <AlertTriangle className="h-6 w-6 text-destructive" />
+            </div>
+            <CardTitle>Access Denied</CardTitle>
+            <CardDescription>
+              The voter directory is not available for your role. Please contact an administrator if you believe this is an error.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+  
+  return <DirectoryContent />;
 }
