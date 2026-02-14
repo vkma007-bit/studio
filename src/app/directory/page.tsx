@@ -41,23 +41,29 @@ export default function DirectoryPage() {
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const canView = useMemo(() => {
+    if (isUserLoading || isRoleLoading) return undefined; // loading state
+    return role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
+  }, [isUserLoading, isRoleLoading, role, agentProfile]);
   
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || !canView) return null;
     return query(collection(firestore, 'voters'));
-  }, [firestore, user]);
+  }, [firestore, user, canView]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || !canView) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, user]);
+  }, [firestore, user, canView]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   useEffect(() => {
-    if (isUserLoading || isRoleLoading) return;
+    // Wait until the permission check is complete
+    if (canView === undefined) return;
 
     if (!user) {
       router.push('/login');
@@ -69,9 +75,8 @@ export default function DirectoryPage() {
       return;
     }
 
-    const canView = role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
-
-    if (!canView) {
+    // If permission is explicitly denied, redirect
+    if (canView === false) {
       toast({
         variant: 'destructive',
         title: 'Access Denied',
@@ -79,7 +84,7 @@ export default function DirectoryPage() {
       });
       router.push('/my-voters');
     }
-}, [isUserLoading, isRoleLoading, user, role, agentProfile, router, toast]);
+  }, [canView, user, agentProfile, router, toast]);
 
   const isAdmin = role === 'admin' || role === 'superadmin';
 
@@ -270,7 +275,7 @@ export default function DirectoryPage() {
     printWindow.focus();
   };
 
-  if (isUserLoading || isRoleLoading || !user || agentProfile?.requiresPasswordChange) {
+  if (canView === undefined || !user || agentProfile?.requiresPasswordChange) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
   
