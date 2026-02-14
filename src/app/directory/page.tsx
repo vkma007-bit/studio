@@ -1,10 +1,10 @@
 'use client';
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, getDocs, getCountFromServer, limit, orderBy, where, startAfter, endBefore, Query, DocumentData, DocumentSnapshot } from 'firebase/firestore';
+import { collection, query, getDocs, getCountFromServer, limit, orderBy, where, startAfter, DocumentData, DocumentSnapshot } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -14,7 +14,6 @@ import { Download, Printer, AlertTriangle } from 'lucide-react';
 import Papa from 'papaparse';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { useCollection as useAgents } from '@/firebase';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -61,8 +60,8 @@ function DirectoryContent() {
   const isAdmin = role === 'admin' || role === 'superadmin';
 
   // Fetch agents separately for mapping names
-  const agentsQuery = useMemo(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
-  const { data: agents, isLoading: agentsLoading } = useAgents<Agent>(agentsQuery);
+  const agentsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'agents')) : null, [firestore]);
+  const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
   
   const agentsMap = useMemo(() => {
     if (!agents) return new Map<string, string>();
