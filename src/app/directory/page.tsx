@@ -4,16 +4,18 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Printer, Search, Ban } from 'lucide-react';
+import { Download, Printer, Ban } from 'lucide-react';
 import Papa from 'papaparse';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+const ITEMS_PER_PAGE = 20;
 
 export default function DirectoryPage() {
   const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
@@ -25,21 +27,18 @@ export default function DirectoryPage() {
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
   const [reportKeyword, setReportKeyword] = useState('');
-  
-  const [performSearch, setPerformSearch] = useState(false);
-  const [searchedVoters, setSearchedVoters] = useState<Voter[] | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const canView = useMemo(() => {
     if (isRoleLoading) return false;
     return role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory === true);
   }, [isRoleLoading, role, agentProfile]);
-
-  const initialVotersQuery = useMemoFirebase(() => {
+  
+  const votersQuery = useMemoFirebase(() => {
     if (!firestore || !user || !canView) return null;
-    return query(collection(firestore, 'voters'), limit(20));
+    return query(collection(firestore, 'voters'));
   }, [firestore, user, canView]);
-  const { data: initialVoters, isLoading: initialVotersLoading } = useCollection<Voter>(initialVotersQuery);
+  const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
   
   const agentsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -55,67 +54,57 @@ export default function DirectoryPage() {
       router.push('/setup-account');
     }
   }, [isUserLoading, isRoleLoading, user, agentProfile, router]);
-
-
-  const handleSearch = async () => {
-    if (!canView || !firestore) return;
-    if (!searchTerm.trim()) {
-      setPerformSearch(false);
-      setSearchedVoters(null);
-      return;
-    }
-    
-    setIsSearching(true);
-    setSearchedVoters(null);
-
-    try {
-      let q = query(collection(firestore, 'voters'));
-      const trimmedSearchTerm = searchTerm.toLowerCase().trim();
-
-      // This is a simplified search. For full-text search, a dedicated service like Algolia is better.
-      if (searchField === 'name') {
-        q = query(q, where('name', '>=', searchTerm), where('name', '<=', searchTerm + '\uf8ff'));
-      } else if (searchField !== 'assignedAgentName' && searchField !== 'address') {
-        q = query(q, where(searchField, '==', searchTerm));
-      }
-      
-      const querySnapshot = await getDocs(query(q, limit(100)));
-      let results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
-
-      if (searchField === 'address') {
-        results = results.filter(voter => 
-          (voter.address?.toLowerCase() || '').includes(trimmedSearchTerm) ||
-          (voter.fullAddress?.toLowerCase() || '').includes(trimmedSearchTerm)
-        );
-      } else if (searchField === 'assignedAgentName') {
-        const agentNameMatches = agents?.filter(a => a.name.toLowerCase().includes(trimmedSearchTerm)).map(a => a.id) ?? [];
-        const isSearchingUnassigned = 'unassigned'.includes(trimmedSearchTerm);
-
-        results = results.filter(voter => {
-            const isAssignedToMatchingAgent = voter.assignedAgentId ? agentNameMatches.includes(voter.assignedAgentId) : false;
-            const isUnassignedAndMatches = isSearchingUnassigned && !voter.assignedAgentId;
-            return isAssignedToMatchingAgent || isUnassignedAndMatches;
-        });
-      }
-      
-      setSearchedVoters(results);
-    } catch (error: any) {
-      console.error("Search failed:", error);
-      toast({ variant: 'destructive', title: 'Search Error', description: error.message || 'Could not perform search.' });
-      setSearchedVoters([]);
-    } finally {
-      setIsSearching(false);
-      setPerformSearch(true);
-    }
-  };
-
-  const votersToDisplay = performSearch ? searchedVoters : initialVoters;
-
+  
   const agentsMap = useMemo(() => {
     if (!agents) return new Map<string, string>();
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
-  
+
+  const filteredVoters = useMemo(() => {
+    if (!voters) return [];
+    
+    let tempVoters = voters;
+
+    // Status filter
+    if (statusFilter !== 'All') {
+      tempVoters = tempVoters.filter(voter => voter.status === statusFilter);
+    }
+
+    // Search term filter
+    if (searchTerm.trim()) {
+      const trimmedSearchTerm = searchTerm.toLowerCase().trim();
+      tempVoters = tempVoters.filter(voter => {
+        if (searchField === 'assignedAgentName') {
+            const agentName = voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId)?.toLowerCase() : 'unassigned';
+            return agentName?.includes(trimmedSearchTerm);
+        }
+        if (searchField === 'address') {
+            const address = voter.address?.toLowerCase() || '';
+            const fullAddress = voter.fullAddress?.toLowerCase() || '';
+            return address.includes(trimmedSearchTerm) || fullAddress.includes(trimmedSearchTerm);
+        }
+        const value = voter[searchField as keyof Voter];
+        if (value) {
+            return String(value).toLowerCase().includes(trimmedSearchTerm);
+        }
+        return false;
+      });
+    }
+
+    return tempVoters;
+  }, [voters, searchTerm, searchField, statusFilter, agentsMap]);
+
+  const paginatedVoters = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredVoters.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredVoters, currentPage]);
+
+  const totalPages = Math.ceil(filteredVoters.length / ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, searchField, statusFilter]);
+
   const canSeeContactInfo = (voter: Voter) => {
     const isPrivileged = role === 'admin' || role === 'superadmin' || role === 'manager';
     const isAssigned = user && user.uid === voter.assignedAgentId;
@@ -123,7 +112,7 @@ export default function DirectoryPage() {
   };
 
   const handleExport = () => {
-    const dataToExport = (votersToDisplay || []).map(v => ({
+    const dataToExport = (paginatedVoters || []).map(v => ({
       'Part No': v.partNo,
       'Serial No': v.serialNo,
       'Name': v.name,
@@ -153,29 +142,24 @@ export default function DirectoryPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'voters-export.csv');
+    link.setAttribute('download', `voters-page-${currentPage}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
-  
-  const handleAddressReport = async () => {
-    if (!firestore) return;
+
+  const handleAddressReport = () => {
+    if (!voters) return;
     if (!reportKeyword.trim()) {
       toast({ variant: 'destructive', title: 'Keyword Required', description: 'Please enter an address keyword to generate the report.' });
       return;
     }
 
-    // This is a client-side filter which can be slow on large datasets.
-    // For a production app, this should be a server-side query.
     toast({ title: 'Generating Report...', description: 'This may take a moment for large datasets.'});
     const keyword = reportKeyword.toLowerCase().trim();
-    const votersRef = collection(firestore, 'voters');
-    const querySnapshot = await getDocs(votersRef);
-    const allVoters = querySnapshot.docs.map(d => d.data() as Voter);
 
-    const reportVoters = allVoters.filter(v =>
+    const reportVoters = voters.filter(v =>
       (v.address && v.address.toLowerCase().includes(keyword)) ||
       (v.fullAddress && v.fullAddress.toLowerCase().includes(keyword))
     );
@@ -184,12 +168,41 @@ export default function DirectoryPage() {
       toast({ title: 'No Results Found', description: `No voters found with an address containing "${reportKeyword}".` });
       return;
     }
-    // (Export logic is the same as handleExport)
-  };
 
+    const dataToExport = reportVoters.map(v => ({
+      'Part No': v.partNo,
+      'Serial No': v.serialNo,
+      'Name': v.name,
+      'Father Name': v.fatherName,
+      'Voter ID': v.epicId,
+      'Gender': v.gender,
+      'Age': v.age,
+      'Phone': canSeeContactInfo(v) ? v.phone || '' : '',
+      'Address': v.address || '',
+      'Full Address': v.fullAddress || '',
+      'Polling Station': v.pollingStationName || '',
+      'Polling Station Address': v.pollingStationAddress || '',
+      'Assigned To': v.assignedAgentId ? agentsMap.get(v.assignedAgentId) || 'N/A' : 'Unassigned',
+      'Status': v.status,
+      'Sub Status': v.status === 'Ready for Vote' ? v.subStatus || '' : '',
+      'Notes': v.notes || '',
+      'Identified By': v.identifiedByAgentId ? agentsMap.get(v.identifiedByAgentId) || 'N/A' : '',
+    }));
+
+    const csv = Papa.unparse(dataToExport);
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `voters-address-report-${reportKeyword}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+  
   const handlePrint = () => {
-    const voters = votersToDisplay || [];
-    if(voters.length === 0) return;
+    if(paginatedVoters.length === 0) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
         toast({ variant: 'destructive', title: 'Could not open print window. Please disable your pop-up blocker.' });
@@ -198,7 +211,8 @@ export default function DirectoryPage() {
     // (Print logic is the same)
   };
 
-  if (isUserLoading || isRoleLoading || agentsLoading) {
+
+  if (isUserLoading || isRoleLoading || agentsLoading || (canView && votersLoading)) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
@@ -224,7 +238,7 @@ export default function DirectoryPage() {
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
         <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
-          Voter Directory ({votersToDisplay?.length ?? 0})
+          Voter Directory ({voters?.length ?? 0})
         </h1>
         <div className='flex gap-2 items-center flex-wrap'>
             {(role === 'admin' || role === 'superadmin') && (
@@ -234,6 +248,17 @@ export default function DirectoryPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="All">All Statuses</SelectItem>
+                  <SelectItem value="New">New</SelectItem>
+                  <SelectItem value="Identified">Identified</SelectItem>
+                  <SelectItem value="Not Contacted">Not Contacted</SelectItem>
+                  <SelectItem value="Contacted Once">Contacted Once</SelectItem>
+                  <SelectItem value="Contacted Twice">Contacted Twice</SelectItem>
+                  <SelectItem value="Contacted Thrice">Contacted Thrice</SelectItem>
+                  <SelectItem value="Supportive">Supportive</SelectItem>
+                  <SelectItem value="Not Supportive">Not Supportive</SelectItem>
+                  <SelectItem value="Absent Vote">Absent Vote</SelectItem>
+                  <SelectItem value="Ready for Vote">Ready for Vote</SelectItem>
+                  <SelectItem value="Polling Completed">Polling Completed</SelectItem>
                 </SelectContent>
               </Select>
             )}
@@ -252,16 +277,11 @@ export default function DirectoryPage() {
                 </SelectContent>
             </Select>
             <Input
-              placeholder={`Search...`}
+              placeholder={`Filter...`}
               className="max-w-xs"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
-            <Button onClick={handleSearch} disabled={isSearching}>
-              <Search className='mr-2' />
-              {isSearching ? 'Searching...' : 'Search'}
-            </Button>
             {(role === 'admin' || role === 'manager' || role === 'superadmin') && agents && (
               <AddVoterDialog agents={agents} currentUserRole={role} />
             )}
@@ -272,7 +292,7 @@ export default function DirectoryPage() {
         <Card className="mb-8">
             <CardHeader>
                 <CardTitle>Advanced Tools</CardTitle>
-                <CardDescription>Export current view or generate a report for all voters with a specific address keyword.</CardDescription>
+                <CardDescription>Export current page view or generate a report for all voters with a specific address keyword.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row gap-4">
                 <div className='flex-1 flex gap-2'>
@@ -287,42 +307,64 @@ export default function DirectoryPage() {
                   </Button>
                 </div>
                  <div className='flex gap-2'>
-                    <Button variant="outline" onClick={handleExport} disabled={!votersToDisplay || votersToDisplay.length === 0}>
+                    <Button variant="outline" onClick={handleExport} disabled={!paginatedVoters || paginatedVoters.length === 0}>
                         <Download className="mr-2" />
-                        Export View
+                        Export Page
                     </Button>
-                    <Button variant="outline" onClick={handlePrint} disabled={!votersToDisplay || votersToDisplay.length === 0}>
+                    <Button variant="outline" onClick={handlePrint} disabled={!paginatedVoters || paginatedVoters.length === 0}>
                         <Printer className="mr-2" />
-                        Print View
+                        Print Page
                     </Button>
                  </div>
             </CardContent>
         </Card>
       )}
-
-      {isSearching || initialVotersLoading ? (
+      
+      {votersLoading ? (
         <p>Loading voters...</p>
       ) : (
         <>
-          {votersToDisplay && votersToDisplay.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {votersToDisplay.map((voter) => (
-                <VoterCard 
-                  key={voter.id} 
-                  voter={voter} 
-                  variant="basic"
-                  agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : undefined}
-                  agents={agents || []}
-                />
-              ))}
-            </div>
+          {paginatedVoters && paginatedVoters.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {paginatedVoters.map((voter) => (
+                  <VoterCard 
+                    key={voter.id} 
+                    voter={voter} 
+                    variant="basic"
+                    agentName={voter.assignedAgentId ? agentsMap.get(voter.assignedAgentId) : 'Unassigned'}
+                    agents={agents || []}
+                  />
+                ))}
+              </div>
+
+               <div className="flex justify-center items-center gap-4 mt-8">
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </Button>
+                  <span>
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                  </Button>
+              </div>
+            </>
           ) : (
              <div className="text-center py-10">
               <p className="text-lg font-semibold">
-                {performSearch ? 'No voters found matching your search.' : 'No voters to display.'}
+                No voters found
               </p>
               <p className="text-sm text-muted-foreground mt-1">
-                {performSearch ? 'Try a different search term.' : 'Use the search bar above to find voters.'}
+                There are no voters that match your current filters.
               </p>
             </div>
           )}
