@@ -91,41 +91,69 @@ export default function DirectoryPage() {
       try {
         const votersRef = collection(firestore, 'voters');
         const trimmedSearchTerm = searchTerm.trim();
-        let q;
 
-        if (searchField === 'partNo' || searchField === 'serialNo') {
-            q = query(votersRef, where(searchField, '==', trimmedSearchTerm));
-        } else if (searchField === 'assignedAgentName') {
-            toast({ title: "Coming soon", description: "Search by assigned agent name is not yet implemented." });
-            setIsSearching(false);
-            return;
-        } else {
-             q = query(votersRef, 
-                where(searchField, '>=', trimmedSearchTerm), 
-                where(searchField, '<=', trimmedSearchTerm + '\uf8ff')
+        if (searchField === 'address') {
+            const q1 = query(votersRef, 
+                where('address', '>=', trimmedSearchTerm), 
+                where('address', '<=', trimmedSearchTerm + '\uf8ff'),
+                limit(100)
             );
-        }
-        
-        // Reset pagination and get total count
-        setCurrentPage(1);
-        const countSnapshot = await getCountFromServer(q);
-        setTotalVoters(countSnapshot.data().count);
-        
-        if (countSnapshot.data().count === 0) {
-            setSearchedVoters([]);
-            setFirstDoc(null);
-            setLastDoc(null);
-            return;
-        }
+            const q2 = query(votersRef, 
+                where('fullAddress', '>=', trimmedSearchTerm), 
+                where('fullAddress', '<=', trimmedSearchTerm + '\uf8ff'),
+                limit(100)
+            );
 
-        // Fetch first page
-        const firstPageQuery = query(q, orderBy(getOrderByField()), limit(PAGE_SIZE));
-        const querySnapshot = await getDocs(firstPageQuery);
-        const results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
-        
-        setSearchedVoters(results);
-        setFirstDoc(querySnapshot.docs[0] || null);
-        setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
+            const [snapshot1, snapshot2] = await Promise.all([getDocs(q1), getDocs(q2)]);
+
+            const resultsMap = new Map<string, Voter>();
+            snapshot1.docs.forEach(doc => resultsMap.set(doc.id, { id: doc.id, ...doc.data() } as Voter));
+            snapshot2.docs.forEach(doc => resultsMap.set(doc.id, { id: doc.id, ...doc.data() } as Voter));
+            
+            const results = Array.from(resultsMap.values());
+            
+            setSearchedVoters(results);
+            setTotalVoters(results.length);
+            setCurrentPage(1);
+            setFirstDoc(null); // Disable pagination for combined address search
+            setLastDoc(null);
+        } else {
+            let q;
+
+            if (searchField === 'partNo' || searchField === 'serialNo') {
+                q = query(votersRef, where(searchField, '==', trimmedSearchTerm));
+            } else if (searchField === 'assignedAgentName') {
+                toast({ title: "Coming soon", description: "Search by assigned agent name is not yet implemented." });
+                setIsSearching(false);
+                return;
+            } else {
+                 q = query(votersRef, 
+                    where(searchField, '>=', trimmedSearchTerm), 
+                    where(searchField, '<=', trimmedSearchTerm + '\uf8ff')
+                );
+            }
+            
+            // Reset pagination and get total count
+            setCurrentPage(1);
+            const countSnapshot = await getCountFromServer(q);
+            setTotalVoters(countSnapshot.data().count);
+            
+            if (countSnapshot.data().count === 0) {
+                setSearchedVoters([]);
+                setFirstDoc(null);
+                setLastDoc(null);
+                return;
+            }
+
+            // Fetch first page
+            const firstPageQuery = query(q, orderBy(getOrderByField()), limit(PAGE_SIZE));
+            const querySnapshot = await getDocs(firstPageQuery);
+            const results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
+            
+            setSearchedVoters(results);
+            setFirstDoc(querySnapshot.docs[0] || null);
+            setLastDoc(querySnapshot.docs[querySnapshot.docs.length - 1] || null);
+        }
 
     } catch (e: any) {
         console.error("Search error:", e);
@@ -141,7 +169,7 @@ export default function DirectoryPage() {
   }, [searchTerm, searchField, canView, firestore, toast]);
 
   const handlePagination = async (direction: 'next' | 'prev') => {
-      if (!firestore) return;
+      if (!firestore || searchField === 'address') return; // Do not paginate for address search
       
       const votersRef = collection(firestore, 'voters');
       const trimmedSearchTerm = searchTerm.trim();
@@ -172,6 +200,7 @@ export default function DirectoryPage() {
         let results = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Voter));
         
         if(direction === 'prev') {
+            // Firestore's limitToLast with endBefore needs client-side reversal
             results.reverse();
         }
 
@@ -331,7 +360,7 @@ export default function DirectoryPage() {
         <>
             <p className="mb-4 text-muted-foreground">
                 Found {totalVoters} voter(s). 
-                {totalVoters && totalVoters > 0 && ` Displaying page ${currentPage} of ${totalPages}.`}
+                {totalVoters && totalVoters > 0 && searchField !== 'address' && ` Displaying page ${currentPage} of ${totalPages}.`}
             </p>
             {searchedVoters.length > 0 ? (
                 <>
@@ -346,7 +375,7 @@ export default function DirectoryPage() {
                     />
                     ))}
                 </div>
-                {totalVoters && totalVoters > PAGE_SIZE && (
+                {totalVoters && totalVoters > PAGE_SIZE && searchField !== 'address' && (
                     <div className="flex justify-center items-center gap-4 mt-8">
                         <Button
                             variant="outline"
