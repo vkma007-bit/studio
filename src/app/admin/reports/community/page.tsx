@@ -18,7 +18,7 @@ export default function CommunityReportPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingReport, setProcessingReport] = useState<string | null>(null);
 
   const votersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'voters')) : null, [firestore]);
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
@@ -39,25 +39,20 @@ export default function CommunityReportPage() {
       router.push('/my-voters');
     }
   }, [role, agentProfile, isRoleLoading, router]);
-  
-  const handleGenerateReddyReport = () => {
+
+  const generateReport = (filterFn: (voter: Voter) => boolean, fileName: string, noVotersFoundMessage: string) => {
     if (!voters) {
         toast({ variant: 'destructive', title: 'Voters not loaded', description: 'Please wait for voters to load before generating a report.' });
         return;
     }
 
-    setIsProcessing(true);
+    setProcessingReport(fileName);
 
-    const keyword = 'reddy';
-    const filteredVoters = voters.filter(voter => {
-        const name = voter.name?.toLowerCase() || '';
-        const fatherName = voter.fatherName?.toLowerCase() || '';
-        return name.includes(keyword) || fatherName.includes(keyword);
-    });
+    const filteredVoters = voters.filter(filterFn);
 
     if (filteredVoters.length === 0) {
-        toast({ title: 'No Voters Found', description: 'No voters with "Reddy" in their name or father\'s name were found.' });
-        setIsProcessing(false);
+        toast({ title: 'No Voters Found', description: noVotersFoundMessage });
+        setProcessingReport(null);
         return;
     }
 
@@ -86,8 +81,6 @@ export default function CommunityReportPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     
-    const fileName = `reddy_report.csv`;
-    
     link.setAttribute('href', url);
     link.setAttribute('download', fileName);
     link.style.visibility = 'hidden';
@@ -96,7 +89,30 @@ export default function CommunityReportPage() {
     document.body.removeChild(link);
 
     toast({ title: 'Report Generated', description: `${filteredVoters.length} records have been downloaded.` });
-    setIsProcessing(false);
+    setProcessingReport(null);
+  };
+  
+  const handleGenerateReddyReport = () => {
+    const keyword = 'reddy';
+    const filterFn = (voter: Voter) => {
+        const name = voter.name?.toLowerCase() || '';
+        const fatherName = voter.fatherName?.toLowerCase() || '';
+        return name.includes(keyword) || fatherName.includes(keyword);
+    };
+    generateReport(filterFn, 'reddy_report.csv', 'No voters with "Reddy" in their name or father\'s name were found.');
+  };
+
+  const handleGenerateMuslimReport = () => {
+    const regex = new RegExp(
+      '\\b(Mohammed|Muhammad|Mohd|Md|Shaik|Sheik|Sheikh|Sayed|Syed|Mirza|Ali|Khan|Pathan|Patan|Pasha|Basha|Hussain|Hussein|Ahmed|Ahmad|Baig|Uddin|Bin|Aziz|Begum|Fatima|Fathima|Sultana|Sulthana|Jabeen|Farheen|Malik|Taratr|Qureshi|Ansari|Abdullah|Bilal|Sarah|Ibrahim|Mustafa|Osman|Rahman|Rehman|Saleem|Shah|Siddiqui|Farooqi|Yusuf|Zoya|Abdul|Abid|Aslam|Javeed|Javed|Anwar|Irfan|Imran|Farooq|Bashir|Rashid)\\b',
+      'i'
+    );
+    const filterFn = (voter: Voter) => {
+        const name = voter.name || '';
+        const fatherName = voter.fatherName || '';
+        return regex.test(name) || regex.test(fatherName);
+    };
+    generateReport(filterFn, 'muslim_community_report.csv', 'No voters matching the community criteria were found.');
   };
 
   if (isRoleLoading || votersLoading || agentsLoading || (role && role !== 'admin' && role !== 'superadmin')) {
@@ -125,11 +141,26 @@ export default function CommunityReportPage() {
                     <p className="text-sm text-muted-foreground">Finds all voters with 'Reddy' in their name or father's name.</p>
                 </div>
                 <Button
-                    disabled={isProcessing || votersLoading}
+                    disabled={!!processingReport || votersLoading}
                     onClick={handleGenerateReddyReport}
                 >
                     <Download className="mr-2" />
-                    {isProcessing ? 'Generating...' : 'Generate Report'}
+                    {processingReport === 'reddy_report.csv' ? 'Generating...' : 'Generate Report'}
+                </Button>
+            </div>
+          </div>
+          <div className="p-4 border rounded-lg">
+            <div className="flex justify-between items-center">
+                <div>
+                    <h3 className="font-semibold">Muslim Community Report</h3>
+                    <p className="text-sm text-muted-foreground">Finds voters based on a list of common names.</p>
+                </div>
+                <Button
+                    disabled={!!processingReport || votersLoading}
+                    onClick={handleGenerateMuslimReport}
+                >
+                    <Download className="mr-2" />
+                    {processingReport === 'muslim_community_report.csv' ? 'Generating...' : 'Generate Report'}
                 </Button>
             </div>
           </div>
