@@ -1,6 +1,6 @@
 'use client';
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Users } from "lucide-react";
+import { FileText, Users, Phone } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthRole } from "@/hooks/use-auth-role";
@@ -54,6 +54,19 @@ export default function ReportsPage() {
                             <div>
                                 <CardTitle>Community Reports</CardTitle>
                                 <CardDescription>Generate reports based on community names.</CardDescription>
+                            </div>
+                        </CardHeader>
+                    </Card>
+                </Link>
+                <Link href="/admin/reports/phone-numbers">
+                    <Card className="hover:border-primary hover:shadow-lg transition-all">
+                        <CardHeader className="flex flex-row items-center gap-4">
+                             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+                                <Phone className="h-6 w-6 text-primary" />
+                            </div>
+                            <div>
+                                <CardTitle>Phone Number Report</CardTitle>
+                                <CardDescription>Download a list of all voters with phone numbers.</CardDescription>
                             </div>
                         </CardHeader>
                     </Card>
