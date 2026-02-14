@@ -66,7 +66,7 @@ export function Header() {
                 <Link href="/admin/users" className="transition-colors hover:text-foreground/80 text-foreground/60">User Management</Link>
                 <Link href="/admin/bulk-assign" className="transition-colors hover:text-foreground/80 text-foreground/60">Bulk Assign</Link>
                 <Link href="/admin/bulk-phone-upload" className="transition-colors hover:text-foreground/80 text-foreground/60">Phone Upload</Link>
-                <Link href="/admin/address-report" className="transition-colors hover:text-foreground/80 text-foreground/60">Address Report</Link>
+                <Link href="/admin/reports" className="transition-colors hover:text-foreground/80 text-foreground/60">Reports</Link>
                 <Link href="/admin/duplicate-voters" className="transition-colors hover:text-foreground/80 text-foreground/60">Duplicate Voters</Link>
                 <Link href="/admin/cross-identifications" className="transition-colors hover:text-foreground/80 text-foreground/60">Cross Identifications</Link>
               </>
@@ -161,7 +161,7 @@ export function Header() {
                   <DropdownMenuItem asChild><Link href="/admin/users"><UserCog className="mr-2 h-4 w-4" />User Management</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/admin/bulk-assign"><UserPlus className="mr-2 h-4 w-4" />Bulk Assign</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/admin/bulk-phone-upload"><Phone className="mr-2 h-4 w-4" />Phone Upload</Link></DropdownMenuItem>
-                  <DropdownMenuItem asChild><Link href="/admin/address-report"><FileText className="mr-2 h-4 w-4" />Address Report</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link href="/admin/reports"><FileText className="mr-2 h-4 w-4" />Reports</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/admin/duplicate-voters"><AlertTriangle className="mr-2 h-4 w-4" />Duplicate Voters</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/admin/cross-identifications"><FileDiff className="mr-2 h-4 w-4" />Cross Identifications</Link></DropdownMenuItem>
                 </>
