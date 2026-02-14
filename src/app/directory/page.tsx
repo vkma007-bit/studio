@@ -23,8 +23,6 @@ export default function DirectoryPage() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
-  const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
-  const [reportKeyword, setReportKeyword] = useState('');
   
   const [searchedVoters, setSearchedVoters] = useState<Voter[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -54,25 +52,24 @@ export default function DirectoryPage() {
     return new Map(agents.map(agent => [agent.id, agent.name]));
   }, [agents]);
 
-  const handleSearch = async () => {
-    if (!canView || !firestore) return;
+  useEffect(() => {
     if (!searchTerm.trim()) {
-        toast({
-            variant: "destructive",
-            title: "Search term required",
-            description: "Please enter a value to search for.",
-        });
-        return;
+      setSearchedVoters(null);
+      setIsSearching(false);
+      return;
     }
-    
-    setIsSearching(true);
-    setSearchedVoters(null);
 
-    try {
+    setIsSearching(true);
+    const debounceTimer = setTimeout(async () => {
+      if (!canView || !firestore) {
+        setIsSearching(false);
+        return;
+      }
+      
+      try {
         let q;
         const votersRef = collection(firestore, 'voters');
         const trimmedSearchTerm = searchTerm.trim();
-        const lowercasedTerm = trimmedSearchTerm.toLowerCase();
 
         if (searchField === 'partNo' || searchField === 'serialNo') {
             q = query(votersRef, where(searchField, '==', trimmedSearchTerm), limit(100));
@@ -82,8 +79,8 @@ export default function DirectoryPage() {
             return;
         } else {
              q = query(votersRef, 
-                where(searchField, '>=', lowercasedTerm), 
-                where(searchField, '<=', lowercasedTerm + '\uf8ff'),
+                where(searchField, '>=', trimmedSearchTerm), 
+                where(searchField, '<=', trimmedSearchTerm + '\uf8ff'),
                 limit(100)
             );
         }
@@ -99,7 +96,10 @@ export default function DirectoryPage() {
     } finally {
         setIsSearching(false);
     }
-  };
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(debounceTimer);
+  }, [searchTerm, searchField, canView, firestore, toast]);
 
   const canSeeContactInfo = (voter: Voter) => {
     const isPrivileged = role === 'admin' || role === 'superadmin' || role === 'manager';
@@ -198,17 +198,16 @@ export default function DirectoryPage() {
                     <SelectItem value="assignedAgentName" disabled>Assigned Agent</SelectItem>
                 </SelectContent>
             </Select>
-            <Input
-              placeholder={`Search by ${searchField}...`}
-              className="max-w-xs"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            />
-            <Button onClick={handleSearch} disabled={isSearching}>
-                {isSearching ? <Loader2 className='animate-spin' /> : <Search />}
-                Search
-            </Button>
+            <div className="relative">
+              <Input
+                placeholder={`Search by ${searchField}...`}
+                className="max-w-xs pr-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {isSearching && <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-muted-foreground" />}
+            </div>
+
             {(role === 'admin' || role === 'manager' || role === 'superadmin') && agents && (
               <AddVoterDialog agents={agents} currentUserRole={role} />
             )}
@@ -236,14 +235,9 @@ export default function DirectoryPage() {
         </Card>
       )}
       
-      {isSearching ? (
-        <div className="text-center py-10">
-            <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary" />
-            <p className="mt-4 text-lg font-semibold">Searching...</p>
-        </div>
-      ) : searchedVoters ? (
+      {searchedVoters ? (
         <>
-            <p className="mb-4 text-muted-foreground">{searchedVoters.length > 99 ? 'Over 100' : searchedVoters.length} voter(s) found for your search. Results are limited to 100 for performance.</p>
+            <p className="mb-4 text-muted-foreground">{searchedVoters.length > 99 ? 'Over 100' : searchedVoters.length} voter(s) found. Results are limited to 100 for performance.</p>
             {searchedVoters.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {searchedVoters.map((voter) => (
@@ -269,7 +263,8 @@ export default function DirectoryPage() {
         </>
       ) : (
         <div className="text-center py-10 border-2 border-dashed rounded-lg">
-            <p className="text-lg font-semibold">
+           <Search className="mx-auto h-12 w-12 text-muted-foreground" />
+            <p className="text-lg font-semibold mt-4">
                 Search the Voter Directory
             </p>
             <p className="text-sm text-muted-foreground mt-1">
