@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer, Search } from 'lucide-react';
 import Papa from 'papaparse';
 
 const ITEMS_PER_PAGE = 20;
@@ -40,7 +40,7 @@ export default function DirectoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
-  const [divisionFilter, setDivisionFilter] = useState<string>('All');
+  const [divisionFilter, setDivisionFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   
   const votersQuery = useMemoFirebase(() => {
@@ -91,17 +91,15 @@ export default function DirectoryPage() {
   }, [voters]);
 
   const filteredVoters = useMemo(() => {
-    if (!voters) return [];
+    if (!voters || !divisionFilter) return [];
     
     let filtered = voters;
     
-    // 1. Filter by division
-    if (divisionFilter !== 'All') {
-      if (divisionFilter === 'Unassigned') {
-        filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
-      } else {
-        filtered = filtered.filter(voter => voter.division === divisionFilter);
-      }
+    // 1. Filter by division (this is now the mandatory first step)
+    if (divisionFilter === 'Unassigned') {
+      filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
+    } else {
+      filtered = filtered.filter(voter => voter.division === divisionFilter);
     }
 
     // 2. Filter by status
@@ -109,7 +107,7 @@ export default function DirectoryPage() {
       filtered = filtered.filter(voter => voter.status === statusFilter);
     }
     
-    // 3. Filter by search term
+    // 3. Filter by search term (operates on the division-filtered list)
     if (searchTerm.trim()) {
         const trimmedSearchTerm = searchTerm.toLowerCase().trim();
 
@@ -303,11 +301,10 @@ export default function DirectoryPage() {
                         setDivisionFilter(value);
                         setCurrentPage(1);
                     }}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Filter by division" />
+                        <SelectTrigger className="w-[200px]">
+                            <SelectValue placeholder="Select a division" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="All">All Divisions</SelectItem>
                             <SelectItem value="Unassigned">Unassigned Division</SelectItem>
                             {uniqueDivisions.map(division => (
                                 <SelectItem key={division} value={division}>{division}</SelectItem>
@@ -376,8 +373,10 @@ export default function DirectoryPage() {
       </div>
 
       {votersLoading || agentsLoading ? (
-        <p>Loading voters...</p>
-      ) : (
+        <div className="flex items-center justify-center h-64">
+          <p>Loading directory...</p>
+        </div>
+      ) : paginatedVoters.length > 0 ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {paginatedVoters.map((voter) => (
@@ -402,12 +401,27 @@ export default function DirectoryPage() {
             </span>
             <Button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
+              disabled={currentPage === totalPages || totalPages === 0}
             >
               Next
             </Button>
           </div>
         </>
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-20 text-center mt-8">
+            <Search className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-xl font-semibold">
+              {!divisionFilter 
+                ? "Please Select a Division" 
+                : "No Voters Found"}
+            </h3>
+            <p className="mt-2 text-muted-foreground max-w-sm">
+              {!divisionFilter
+                ? "Choose a division from the dropdown above to view the voter list."
+                : "There are no voters that match your current filters in this division."
+              }
+            </p>
+          </div>
       )}
     </div>
   );
