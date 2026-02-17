@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint, UserCheck, Navigation } from 'lucide-react';
+import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint, UserCheck, Navigation, Building, Map, Shield } from 'lucide-react';
 import type { Agent, Voter } from '@/lib/types';
 import { StatusUpdater } from './status-updater';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +45,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   const canEdit = !!user; // Any logged-in user can attempt to edit or identify.
   const isAssignedToMe = user && user.uid === voter.assignedAgentId;
   const canSeeContactInfo = canAssign || isAssignedToMe;
+  const isSuperAdmin = role === 'superadmin';
 
   // Detailed controls are for the "My Voters" page or agent-specific page.
   const showDetailedControls = (variant === 'detailed' && (isAssignedToMe || canAssign));
@@ -201,6 +202,24 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
                 ) : (
                     <p className="text-muted-foreground">{voter.fullAddress}</p>
                 )}
+            </div>
+          )}
+          {voter.division && (
+             <div className="flex items-start gap-3">
+                <Building className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                <p className="text-muted-foreground">Division: {voter.division}</p>
+            </div>
+          )}
+          {voter.landmark && (
+             <div className="flex items-start gap-3">
+                <Map className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                <p className="text-muted-foreground">Landmark: {voter.landmark}</p>
+            </div>
+          )}
+          {voter.community && isSuperAdmin && (
+             <div className="flex items-start gap-3">
+                <Shield className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                <p className="text-muted-foreground">Community: {voter.community}</p>
             </div>
           )}
         </div>

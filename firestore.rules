@@ -69,9 +69,17 @@ service cloud.firestore {
       allow create: if isSuperAdmin() || isAdmin() || isManager();
 
       allow update: if
-        // Super Admins/Admins/Managers have broad update permissions.
-        isSuperAdmin() || isAdmin() || isManager() ||
-        // Agents can update some fields, but are explicitly blocked from changing others.
+        (
+            // This is a blanket grant for privileged users, but with specific field-level restrictions inside.
+            (isSuperAdmin() || isAdmin() || isManager()) &&
+            // Restriction 1: Only superadmin can change community.
+            (isUnchanged('community') || isSuperAdmin()) &&
+            // Restriction 2: Only admin/superadmin can change division.
+            (isUnchanged('division') || isSuperAdmin() || isAdmin()) &&
+            // Restriction 3: Only admin/superadmin can change landmark.
+            (isUnchanged('landmark') || isSuperAdmin() || isAdmin())
+        ) ||
+        // This is the fallback rule for regular agents.
         (
           isSignedIn() &&
           isUnchanged('partNo') &&
@@ -84,7 +92,9 @@ service cloud.firestore {
           isUnchanged('epicId') &&
           isUnchanged('pollingStationName') &&
           isUnchanged('pollingStationAddress') &&
-          // Special check: if 'identifiedByAgentId' *is* changed, it can either be set to the agent's own ID or be cleared (set to null).
+          isUnchanged('division') &&
+          isUnchanged('landmark') &&
+          isUnchanged('community') &&
           (isUnchanged('identifiedByAgentId') || request.resource.data.identifiedByAgentId == request.auth.uid || request.resource.data.identifiedByAgentId == null)
         );
 

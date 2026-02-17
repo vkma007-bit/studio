@@ -31,7 +31,12 @@
         },
         "gender": {
           "type": "string",
-          "description": "Gender of the voter."
+          "description": "Gender of the voter.",
+          "enum": [
+            "Male",
+            "Female",
+            "Other"
+          ]
         },
         "address": {
           "type": "string",
@@ -97,6 +102,18 @@
         "identifiedByAgentId": {
           "type": "string",
           "description": "The ID of the agent who identified this voter."
+        },
+        "division": {
+          "type": "string",
+          "description": "Organizational division or area the voter belongs to."
+        },
+        "landmark": {
+          "type": "string",
+          "description": "A nearby landmark for the voter's address."
+        },
+        "community": {
+          "type": "string",
+          "description": "The community affiliation of the voter (restricted access)."
         }
       },
       "required": [

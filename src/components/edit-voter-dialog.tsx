@@ -35,6 +35,9 @@ const formSchema = z.object({
   pollingStationName: z.string().optional(),
   pollingStationAddress: z.string().optional(),
   notes: z.string().optional(),
+  division: z.string().optional(),
+  landmark: z.string().optional(),
+  community: z.string().optional(),
 });
 
 type VoterEditFormValues = z.infer<typeof formSchema>;
@@ -51,6 +54,9 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
   const { user, role } = useAuthRole();
 
   const isPrivilegedUser = role === 'admin' || role === 'manager' || role === 'superadmin';
+  const isAdminOrSuperAdmin = role === 'admin' || role === 'superadmin';
+  const isSuperAdmin = role === 'superadmin';
+
   const isAssignedToMe = user?.uid === voter.assignedAgentId;
   const canSeeAndEditContactInfo = isPrivilegedUser || isAssignedToMe;
 
@@ -71,6 +77,9 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
       pollingStationName: voter.pollingStationName || '',
       pollingStationAddress: voter.pollingStationAddress || '',
       notes: voter.notes || '',
+      division: voter.division || '',
+      landmark: voter.landmark || '',
+      community: voter.community || '',
     },
   });
 
@@ -113,7 +122,8 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
 
     const fields: (keyof VoterEditFormValues)[] = [
         'epicId', 'phone', 'address', 'fullAddress', 'photoUrl', 
-        'pollingStationName', 'pollingStationAddress', 'notes'
+        'pollingStationName', 'pollingStationAddress', 'notes',
+        'division', 'landmark', 'community'
     ];
     
     let hasChanges = false;
@@ -145,6 +155,13 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                 break;
             case 'notes':
                 canUpdate = true;
+                break;
+            case 'division':
+            case 'landmark':
+                canUpdate = isAdminOrSuperAdmin;
+                break;
+            case 'community':
+                canUpdate = isSuperAdmin;
                 break;
         }
         
@@ -250,6 +267,26 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
                   Polling station information can only be edited by an Admin or Manager.
               </p>
           )}
+          
+          <div className="grid gap-2">
+            <Label htmlFor="division">Division</Label>
+            <Input id="division" {...form.register('division')} disabled={!isAdminOrSuperAdmin} />
+            {!isAdminOrSuperAdmin && <p className="text-xs text-muted-foreground mt-1">Only Admins can edit.</p>}
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="landmark">Landmark</Label>
+            <Input id="landmark" {...form.register('landmark')} disabled={!isAdminOrSuperAdmin} />
+            {!isAdminOrSuperAdmin && <p className="text-xs text-muted-foreground mt-1">Only Admins can edit.</p>}
+          </div>
+
+          {isSuperAdmin && (
+            <div className="grid gap-2">
+              <Label htmlFor="community">Community</Label>
+              <Input id="community" {...form.register('community')} disabled={!isSuperAdmin} />
+            </div>
+          )}
+
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={isCompressing}>{isCompressing ? 'Processing Image...' : 'Save changes'}</Button>
           </DialogFooter>
