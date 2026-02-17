@@ -214,6 +214,7 @@ export function VoterEditDialog({ voter }: VoterEditDialogProps) {
             <div className="grid gap-2">
               <Label htmlFor="fullAddress">Full Address</Label>
               <Textarea id="fullAddress" {...form.register('fullAddress')} />
+              <p className="text-xs text-muted-foreground">You can paste a Google Maps link here for easy navigation.</p>
             </div>
           )}
 

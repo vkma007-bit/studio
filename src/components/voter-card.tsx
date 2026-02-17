@@ -1,6 +1,8 @@
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint, UserCheck } from 'lucide-react';
+import { Phone, MapPin, User, Cake, Hash, ListOrdered, Vote, Fingerprint, UserCheck, Navigation } from 'lucide-react';
 import type { Agent, Voter } from '@/lib/types';
 import { StatusUpdater } from './status-updater';
 import { Badge } from '@/components/ui/badge';
@@ -48,6 +50,8 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   const showDetailedControls = (variant === 'detailed' && (isAssignedToMe || canAssign));
   
   const identifiedByAgent = voter.identifiedByAgentId ? agents.find(a => a.id === voter.identifiedByAgentId) : null;
+  
+  const isMapsLink = voter.fullAddress && voter.fullAddress.startsWith('http') && (voter.fullAddress.includes('maps.google.') || voter.fullAddress.includes('goo.gl/maps') || voter.fullAddress.includes('maps.app.goo.gl'));
 
   const handleIdentifyClick = () => {
     if (!user) return;
@@ -184,7 +188,19 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
           {voter.fullAddress && canSeeContactInfo && (
              <div className="flex items-start gap-3">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
-                <p className="text-muted-foreground">{voter.fullAddress}</p>
+                {isMapsLink ? (
+                    <a
+                        href={voter.fullAddress}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline flex items-center gap-1 font-medium"
+                    >
+                        <Navigation className="h-3.5 w-3.5" />
+                        Open in Google Maps
+                    </a>
+                ) : (
+                    <p className="text-muted-foreground">{voter.fullAddress}</p>
+                )}
             </div>
           )}
         </div>

@@ -217,6 +217,7 @@ export function AddVoterDialog({ agents, currentUserRole }: AddVoterDialogProps)
           <div>
               <Label htmlFor="fullAddress">Full Address</Label>
               <Textarea id="fullAddress" {...form.register('fullAddress')} />
+              <p className="text-xs text-muted-foreground mt-1">You can paste a Google Maps link here for easy navigation.</p>
           </div>
            <div>
               <Label htmlFor="pollingStationName">Polling Station Name</Label>
