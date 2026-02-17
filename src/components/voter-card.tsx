@@ -51,7 +51,7 @@ export function VoterCard({ voter, variant, agentName, agents }: VoterCardProps)
   
   const identifiedByAgent = voter.identifiedByAgentId ? agents.find(a => a.id === voter.identifiedByAgentId) : null;
   
-  const isMapsLink = voter.fullAddress && voter.fullAddress.startsWith('http') && (voter.fullAddress.includes('maps.google.') || voter.fullAddress.includes('goo.gl/maps') || voter.fullAddress.includes('maps.app.goo.gl'));
+  const isMapsLink = voter.fullAddress && voter.fullAddress.startsWith('http') && (voter.fullAddress.includes('google.com/maps') || voter.fullAddress.includes('goo.gl/maps') || voter.fullAddress.includes('maps.app.goo.gl'));
 
   const handleIdentifyClick = () => {
     if (!user) return;
