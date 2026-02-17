@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -41,6 +40,7 @@ export default function DirectoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
+  const [divisionFilter, setDivisionFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
   
   const votersQuery = useMemoFirebase(() => {
@@ -84,17 +84,32 @@ export default function DirectoryPage() {
 
   const isAdmin = role === 'admin' || role === 'superadmin';
 
+  const uniqueDivisions = useMemo(() => {
+    if (!voters) return [];
+    const divisions = new Set(voters.map(v => v.division).filter((d): d is string => !!d));
+    return Array.from(divisions).sort();
+  }, [voters]);
+
   const filteredVoters = useMemo(() => {
     if (!voters) return [];
     
     let filtered = voters;
+    
+    // 1. Filter by division
+    if (divisionFilter !== 'All') {
+      if (divisionFilter === 'Unassigned') {
+        filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
+      } else {
+        filtered = filtered.filter(voter => voter.division === divisionFilter);
+      }
+    }
 
-    // 1. Filter by status
+    // 2. Filter by status
     if (isAdmin && statusFilter !== 'All') {
       filtered = filtered.filter(voter => voter.status === statusFilter);
     }
     
-    // 2. Filter by search term
+    // 3. Filter by search term
     if (searchTerm.trim()) {
         const trimmedSearchTerm = searchTerm.toLowerCase().trim();
 
@@ -135,7 +150,7 @@ export default function DirectoryPage() {
         }
     }
 
-    // 3. Sort the result
+    // 4. Sort the result
     const dataToSort = [...filtered];
     dataToSort.sort((a, b) => {
       const partNoA = parseInt(a.partNo, 10) || 0;
@@ -149,7 +164,7 @@ export default function DirectoryPage() {
     });
     
     return dataToSort;
-  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents]);
+  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents, divisionFilter]);
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -283,20 +298,37 @@ export default function DirectoryPage() {
         </h1>
         <div className='flex gap-2 items-center flex-wrap'>
             {isAdmin && (
-              <Select value={statusFilter} onValueChange={(value) => {
-                setStatusFilter(value as VoterStatus | 'All');
-                setCurrentPage(1);
-              }}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Statuses</SelectItem>
-                  {STATUS_OPTIONS.map(status => (
-                    <SelectItem key={status} value={status}>{status}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <>
+                    <Select value={divisionFilter} onValueChange={(value) => {
+                        setDivisionFilter(value);
+                        setCurrentPage(1);
+                    }}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Filter by division" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="All">All Divisions</SelectItem>
+                            <SelectItem value="Unassigned">Unassigned Division</SelectItem>
+                            {uniqueDivisions.map(division => (
+                                <SelectItem key={division} value={division}>{division}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Select value={statusFilter} onValueChange={(value) => {
+                        setStatusFilter(value as VoterStatus | 'All');
+                        setCurrentPage(1);
+                    }}>
+                        <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Filter by status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        <SelectItem value="All">All Statuses</SelectItem>
+                        {STATUS_OPTIONS.map(status => (
+                            <SelectItem key={status} value={status}>{status}</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                </>
             )}
             <Select value={searchField} onValueChange={(value) => {
               setSearchField(value as keyof Voter | 'assignedAgentName');
