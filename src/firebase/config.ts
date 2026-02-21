@@ -7,3 +7,9 @@ export const firebaseConfig = {
   "projectId": "kln-campaign-dev",
   "storageBucket": "kln-campaign-dev.appspot.com"
 };
+
+/**
+ * The ID of the Firestore database to use.
+ * Default is '(default)'. Change this if you want to target a specific named database.
+ */
+export const FIRESTORE_DATABASE_ID = '(default)';
