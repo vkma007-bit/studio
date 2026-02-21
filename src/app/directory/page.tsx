@@ -40,7 +40,7 @@ export default function DirectoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
-  const [divisionFilter, setDivisionFilter] = useState<string>('All');
+  const [divisionFilter, setDivisionFilter] = useState<string>('Unassigned');
   const [landmarkFilter, setLandmarkFilter] = useState<string>('All');
   const [communityFilter, setCommunityFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -100,7 +100,7 @@ export default function DirectoryPage() {
 
   const uniqueCommunities = useMemo(() => {
     if (!voters) return [];
-    const communities = new Set(voters.map(v => v.community).filter((c): c is string => !!c));
+    const communities = new Set(voters.map(v => v.community).filter((c): d is string => !!c));
     return Array.from(communities).sort();
   }, [voters]);
 
@@ -109,13 +109,11 @@ export default function DirectoryPage() {
     
     let filtered = voters;
     
-    // 1. Filter by division
-    if (divisionFilter !== 'All') {
-      if (divisionFilter === 'Unassigned') {
-        filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
-      } else {
-        filtered = filtered.filter(voter => voter.division === divisionFilter);
-      }
+    // 1. Filter by division (Mandatory - No 'All' option)
+    if (divisionFilter === 'Unassigned') {
+      filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
+    } else {
+      filtered = filtered.filter(voter => voter.division === divisionFilter);
     }
 
     // 2. Filter by status
@@ -334,10 +332,9 @@ export default function DirectoryPage() {
                         setCurrentPage(1);
                     }}>
                         <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="All Divisions" />
+                            <SelectValue placeholder="Select Division" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="All">All Divisions</SelectItem>
                             <SelectItem value="Unassigned">Unassigned Division</SelectItem>
                             {uniqueDivisions.map(division => (
                                 <SelectItem key={division} value={division}>{division}</SelectItem>
@@ -480,7 +477,7 @@ export default function DirectoryPage() {
               No Voters Found
             </h3>
             <p className="mt-2 text-muted-foreground max-w-sm">
-              There are no voters that match your current filters. Try adjusting your filter settings.
+              There are no voters that match your current filters. Try selecting a different division or adjusting your filter settings.
             </p>
           </div>
       )}
