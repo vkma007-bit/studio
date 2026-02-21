@@ -61,8 +61,6 @@ service cloud.firestore {
                    || (resource.data.assignedAgentId != null && request.auth.uid == resource.data.assignedAgentId);
 
       // LIST: Allow if user is privileged and can view the directory.
-      // Queries from regular agents for their own voters are implicitly allowed
-      // because they pass the `get` rule constraint.
       allow list: if isSuperAdmin() || isAdmin() || isManager() || canViewDirectory();
 
       // CREATE: Allow only for privileged roles that can add voters.
@@ -104,9 +102,6 @@ service cloud.firestore {
     /**
      * @description
      * Rules for the `agents` collection.
-     * All signed-in users can read.
-     * Admins/SuperAdmins can create new agent documents.
-     * An agent can update limited fields on their own profile (for device lock & setup).
      */
     match /agents/{agentId} {
       allow get: if isSignedIn();
@@ -131,8 +126,6 @@ service cloud.firestore {
     /**
      * @description
      * Rules for the `roles_superadmin` collection.
-     * Write access is disabled from the client. This role must be assigned manually from the Firebase console
-     * for security reasons. Admins can still read the collection to identify who is a superadmin.
      */
      match /roles_superadmin/{userId} {
       allow get: if isSuperAdmin() || isAdmin() || (isSignedIn() && request.auth.uid == userId);
@@ -142,7 +135,7 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for the `roles_admin` collection. Only super admins or admins can manage admins.
+     * Rules for the `roles_admin` collection.
      */
     match /roles_admin/{userId} {
       allow get: if isSuperAdmin() || isAdmin() || (isSignedIn() && request.auth.uid == userId);
@@ -152,7 +145,7 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for the `roles_manager` collection. Only super admins or admins can manage managers.
+     * Rules for the `roles_manager` collection.
      */
     match /roles_manager/{userId} {
       allow get: if isSuperAdmin() || isAdmin() || isManager() || (isSignedIn() && request.auth.uid == userId);
@@ -162,7 +155,7 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for the `roles_campaign_manager` collection. Only super admins or admins can manage campaign managers.
+     * Rules for the `roles_campaign_manager` collection.
      */
     match /roles_campaign_manager/{userId} {
       allow get: if isSuperAdmin() || isAdmin() || isCampaignManager() || (isSignedIn() && request.auth.uid == userId);
@@ -174,7 +167,6 @@ service cloud.firestore {
      /**
      * @description
      * Rules for the `settings` collection.
-     * All signed-in users can read settings. Only admins/superadmins can modify them.
      */
     match /settings/{settingId} {
       allow get, list: if isSignedIn();
@@ -183,7 +175,7 @@ service cloud.firestore {
 
     /**
      * @description
-     * Rules for campaign settings. Only privileged users can manage these.
+     * Rules for campaign settings.
      */
     match /campaign_settings/{providerId} {
       allow read, write: if isSuperAdmin() || isAdmin() || isCampaignManager();
