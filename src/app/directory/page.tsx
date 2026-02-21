@@ -40,7 +40,9 @@ export default function DirectoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
-  const [divisionFilter, setDivisionFilter] = useState<string>('');
+  const [divisionFilter, setDivisionFilter] = useState<string>('All');
+  const [landmarkFilter, setLandmarkFilter] = useState<string>('All');
+  const [communityFilter, setCommunityFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
   
   const votersQuery = useMemoFirebase(() => {
@@ -90,24 +92,56 @@ export default function DirectoryPage() {
     return Array.from(divisions).sort();
   }, [voters]);
 
+  const uniqueLandmarks = useMemo(() => {
+    if (!voters) return [];
+    const landmarks = new Set(voters.map(v => v.landmark).filter((l): l is string => !!l));
+    return Array.from(landmarks).sort();
+  }, [voters]);
+
+  const uniqueCommunities = useMemo(() => {
+    if (!voters) return [];
+    const communities = new Set(voters.map(v => v.community).filter((c): c is string => !!c));
+    return Array.from(communities).sort();
+  }, [voters]);
+
   const filteredVoters = useMemo(() => {
-    if (!voters || !divisionFilter) return [];
+    if (!voters) return [];
     
     let filtered = voters;
     
-    // 1. Filter by division (this is now the mandatory first step)
-    if (divisionFilter === 'Unassigned') {
-      filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
-    } else {
-      filtered = filtered.filter(voter => voter.division === divisionFilter);
+    // 1. Filter by division
+    if (divisionFilter !== 'All') {
+      if (divisionFilter === 'Unassigned') {
+        filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
+      } else {
+        filtered = filtered.filter(voter => voter.division === divisionFilter);
+      }
     }
 
     // 2. Filter by status
     if (isAdmin && statusFilter !== 'All') {
       filtered = filtered.filter(voter => voter.status === statusFilter);
     }
+
+    // 3. Filter by landmark
+    if (isAdmin && landmarkFilter !== 'All') {
+      if (landmarkFilter === 'Unassigned') {
+        filtered = filtered.filter(voter => !voter.landmark || voter.landmark.trim() === '');
+      } else {
+        filtered = filtered.filter(voter => voter.landmark === landmarkFilter);
+      }
+    }
+
+    // 4. Filter by community
+    if (isAdmin && communityFilter !== 'All') {
+      if (communityFilter === 'Unassigned') {
+        filtered = filtered.filter(voter => !voter.community || voter.community.trim() === '');
+      } else {
+        filtered = filtered.filter(voter => voter.community === communityFilter);
+      }
+    }
     
-    // 3. Filter by search term (operates on the division-filtered list)
+    // 5. Filter by search term
     if (searchTerm.trim()) {
         const trimmedSearchTerm = searchTerm.toLowerCase().trim();
 
@@ -136,10 +170,8 @@ export default function DirectoryPage() {
                     const stringValue = String(valueToSearch).toLowerCase();
                     
                     if (searchField === 'partNo' || searchField === 'serialNo') {
-                        // Exact match for partNo and serialNo
                         return stringValue === trimmedSearchTerm;
                     } else {
-                        // "Contains" match for other fields
                         return stringValue.includes(trimmedSearchTerm);
                     }
                 }
@@ -148,7 +180,7 @@ export default function DirectoryPage() {
         }
     }
 
-    // 4. Sort the result
+    // 6. Sort the result
     const dataToSort = [...filtered];
     dataToSort.sort((a, b) => {
       const partNoA = parseInt(a.partNo, 10) || 0;
@@ -162,7 +194,7 @@ export default function DirectoryPage() {
     });
     
     return dataToSort;
-  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents, divisionFilter]);
+  }, [voters, searchTerm, searchField, statusFilter, isAdmin, agents, divisionFilter, landmarkFilter, communityFilter]);
 
   const paginatedVoters = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -301,28 +333,62 @@ export default function DirectoryPage() {
                         setDivisionFilter(value);
                         setCurrentPage(1);
                     }}>
-                        <SelectTrigger className="w-[200px]">
-                            <SelectValue placeholder="Select a division" />
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="All Divisions" />
                         </SelectTrigger>
                         <SelectContent>
+                            <SelectItem value="All">All Divisions</SelectItem>
                             <SelectItem value="Unassigned">Unassigned Division</SelectItem>
                             {uniqueDivisions.map(division => (
                                 <SelectItem key={division} value={division}>{division}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
+                    
                     <Select value={statusFilter} onValueChange={(value) => {
                         setStatusFilter(value as VoterStatus | 'All');
                         setCurrentPage(1);
                     }}>
                         <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Filter by status" />
+                        <SelectValue placeholder="All Statuses" />
                         </SelectTrigger>
                         <SelectContent>
                         <SelectItem value="All">All Statuses</SelectItem>
                         {STATUS_OPTIONS.map(status => (
                             <SelectItem key={status} value={status}>{status}</SelectItem>
                         ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select value={landmarkFilter} onValueChange={(value) => {
+                        setLandmarkFilter(value);
+                        setCurrentPage(1);
+                    }}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="All Landmarks" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="All">All Landmarks</SelectItem>
+                            <SelectItem value="Unassigned">Unassigned Landmark</SelectItem>
+                            {uniqueLandmarks.map(landmark => (
+                                <SelectItem key={landmark} value={landmark}>{landmark}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select value={communityFilter} onValueChange={(value) => {
+                        setCommunityFilter(value);
+                        setCurrentPage(1);
+                    }}>
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="All Communities" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="All">All Communities</SelectItem>
+                            <SelectItem value="Unassigned">Unassigned Community</SelectItem>
+                            {uniqueCommunities.map(community => (
+                                <SelectItem key={community} value={community}>{community}</SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                 </>
@@ -411,15 +477,10 @@ export default function DirectoryPage() {
         <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-20 text-center mt-8">
             <Search className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold">
-              {!divisionFilter 
-                ? "Please Select a Division" 
-                : "No Voters Found"}
+              No Voters Found
             </h3>
             <p className="mt-2 text-muted-foreground max-w-sm">
-              {!divisionFilter
-                ? "Choose a division from the dropdown above to view the voter list."
-                : "There are no voters that match your current filters in this division."
-              }
+              There are no voters that match your current filters. Try adjusting your filter settings.
             </p>
           </div>
       )}
