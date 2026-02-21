@@ -18,7 +18,7 @@ const STATUS_ORDER: VoterStatus[] = [
     "Supportive", "Not Supportive", "Absent Vote", "Ready for Vote", "Polling Completed"
 ];
 
-export default function HomePage() {
+export default function AdminHomePage() {
   const { user, role, agentProfile, isRoleLoading, isUserLoading } = useAuthRole();
   const firestore = useFirestore();
   const router = useRouter();
@@ -44,11 +44,14 @@ export default function HomePage() {
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
+    
     if (!user) {
       router.push('/login');
     } else if (agentProfile?.requiresPasswordChange) {
       router.push('/setup-account');
-    } else if (role && role !== 'admin' && role !== 'superadmin') {
+    } else if (role === 'manager') {
+      router.push('/manager');
+    } else if (role === 'agent' || role === 'campaign_manager') {
       router.push('/my-voters');
     }
   }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
@@ -112,7 +115,7 @@ export default function HomePage() {
 
 }, [agents, managersData, voters]);
 
-  if (isUserLoading || isRoleLoading || agentsLoading || managersLoading || votersLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
+  if (isUserLoading || isRoleLoading || agentsLoading || managersLoading || votersLoading || !user || (role && role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 

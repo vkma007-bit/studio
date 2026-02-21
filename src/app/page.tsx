@@ -44,13 +44,17 @@ export default function HomePage() {
 
   useEffect(() => {
     if (isUserLoading || isRoleLoading) return;
+    
     if (!user) {
       router.push('/login');
     } else if (agentProfile?.requiresPasswordChange) {
       router.push('/setup-account');
-    } else if (role && role !== 'admin' && role !== 'superadmin') {
+    } else if (role === 'manager') {
+      router.push('/manager');
+    } else if (role === 'agent' || role === 'campaign_manager') {
       router.push('/my-voters');
     }
+    // Admins and Superadmins stay on this page (the Admin Dashboard)
   }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
   
   const groupedAgents = useMemo(() => {
@@ -112,7 +116,7 @@ export default function HomePage() {
 
 }, [agents, managersData, voters]);
 
-  if (isUserLoading || isRoleLoading || agentsLoading || managersLoading || votersLoading || !user || agentProfile?.requiresPasswordChange || (role !== 'admin' && role !== 'superadmin')) {
+  if (isUserLoading || isRoleLoading || agentsLoading || managersLoading || votersLoading || !user || (role && role !== 'admin' && role !== 'superadmin')) {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
