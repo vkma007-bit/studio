@@ -26,23 +26,24 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return exists(/databases/$(database)/documents/roles_superadmin/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_superadmin/$(request.auth.uid));
     }
 
     function isAdmin() {
-      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
     function isManager() {
-      return exists(/databases/$(database)/documents/roles_manager/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_manager/$(request.auth.uid));
     }
 
     function isCampaignManager() {
-      return exists(/databases/$(database)/documents/roles_campaign_manager/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_campaign_manager/$(request.auth.uid));
     }
 
     function canViewDirectory() {
-      return exists(/databases/$(database)/documents/agents/$(request.auth.uid)) &&
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/agents/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/agents/$(request.auth.uid)).data.canViewDirectory == true;
     }
     
@@ -58,7 +59,7 @@ service cloud.firestore {
     match /voters/{voterId} {
       // GET: Allow if user is privileged OR is assigned to the voter.
       allow get: if isSuperAdmin() || isAdmin() || isManager() || canViewDirectory()
-                   || (resource.data.assignedAgentId != null && request.auth.uid == resource.data.assignedAgentId);
+                   || (isSignedIn() && resource.data.assignedAgentId != null && request.auth.uid == resource.data.assignedAgentId);
 
       // LIST: Allow if user is privileged and can view the directory.
       allow list: if isSuperAdmin() || isAdmin() || isManager() || canViewDirectory();
@@ -112,7 +113,7 @@ service cloud.firestore {
       // A manager can update an agent they manage.
       // An agent can update their own profile, but only specific fields related to setup and device lock.
       allow update: if isSuperAdmin() || isAdmin() || (isManager() && get(/databases/$(database)/documents/agents/$(agentId)).data.managerId == request.auth.uid) ||
-                     (request.auth.uid == agentId &&
+                     (isSignedIn() && request.auth.uid == agentId &&
                       isUnchanged('managerId') &&
                       isUnchanged('deactivated') &&
                       isUnchanged('email') &&

@@ -24,21 +24,21 @@ export default function AdminHomePage() {
   const router = useRouter();
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
+    if (!firestore || !user || isRoleLoading || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, user, role]);
+  }, [firestore, user, role, isRoleLoading]);
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
   const managersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
+    if (!firestore || !user || isRoleLoading || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'roles_manager'));
-  }, [firestore, user, role]);
+  }, [firestore, user, role, isRoleLoading]);
   const { data: managersData, isLoading: managersLoading } = useCollection(managersQuery);
 
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || (role !== 'admin' && role !== 'superadmin')) return null;
+    if (!firestore || !user || isRoleLoading || (role !== 'admin' && role !== 'superadmin')) return null;
     return query(collection(firestore, 'voters'));
-  }, [firestore, user, role]);
+  }, [firestore, user, role, isRoleLoading]);
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
 

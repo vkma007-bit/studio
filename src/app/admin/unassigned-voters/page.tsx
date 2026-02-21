@@ -37,16 +37,16 @@ export default function UnassignedVotersPage() {
   }, [isUserLoading, isRoleLoading, user, role, agentProfile, router]);
 
   const allVotersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !role || !allowedRoles.includes(role)) return null;
+    if (!firestore || !user || isRoleLoading || !role || !allowedRoles.includes(role)) return null;
     return query(collection(firestore, 'voters'));
-  }, [firestore, user, role]);
+  }, [firestore, user, role, isRoleLoading]);
 
   const { data: allVoters, isLoading: votersLoading } = useCollection<Voter>(allVotersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || isRoleLoading) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, user]);
+  }, [firestore, user, isRoleLoading]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 

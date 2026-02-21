@@ -49,7 +49,11 @@ export default function DirectoryPage() {
 
   // Fetch unique divisions once on mount to populate the dropdown
   useEffect(() => {
-    if (!firestore || !user) return;
+    if (!firestore || !user || isRoleLoading) return;
+
+    // Check if the current user is actually allowed to view the directory
+    const canView = role === 'admin' || role === 'superadmin' || role === 'manager' || (role === 'agent' && agentProfile?.canViewDirectory);
+    if (!canView) return;
 
     const fetchDivisions = async () => {
       setIsLoadingDivisions(true);
@@ -72,11 +76,11 @@ export default function DirectoryPage() {
     };
 
     fetchDivisions();
-  }, [firestore, user]);
+  }, [firestore, user, role, agentProfile, isRoleLoading]);
 
   // Main Voter Query - only active when a division is selected
   const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !divisionFilter) return null;
+    if (!firestore || !user || isRoleLoading || !divisionFilter) return null;
     
     const votersRef = collection(firestore, 'voters');
     
@@ -85,18 +89,16 @@ export default function DirectoryPage() {
         return query(votersRef, where('division', '==', divisionFilter));
     }
     
-    // For 'Unassigned', Firestore doesn't support "is missing" queries easily.
-    // In this specific case, we fetch all and filter client-side, 
-    // but ideally we'd use a sentinel value like "None" in the database.
+    // For 'Unassigned', we fetch and filter client-side
     return query(votersRef); 
-  }, [firestore, user, divisionFilter]);
+  }, [firestore, user, divisionFilter, isRoleLoading]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
   const agentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !user || isRoleLoading) return null;
     return query(collection(firestore, 'agents'));
-  }, [firestore, user]);
+  }, [firestore, user, isRoleLoading]);
 
   const { data: agents, isLoading: agentsLoading } = useCollection<Agent>(agentsQuery);
 
