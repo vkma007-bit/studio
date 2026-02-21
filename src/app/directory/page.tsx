@@ -4,14 +4,14 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useAuthRole } from '@/hooks/use-auth-role';
 import { VoterCard } from '@/components/voter-card';
 import { Voter, Agent, VoterStatus } from '@/lib/types';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { AddVoterDialog } from '@/components/add-voter-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Printer, Search } from 'lucide-react';
+import { Download, Printer, Search, Loader2 } from 'lucide-react';
 import Papa from 'papaparse';
 
 const ITEMS_PER_PAGE = 20;
@@ -30,7 +30,6 @@ const STATUS_OPTIONS: VoterStatus[] = [
     "Polling Completed"
 ];
 
-
 export default function DirectoryPage() {
   const { user, role, agentProfile, isUserLoading, isRoleLoading } = useAuthRole();
   const firestore = useFirestore();
@@ -40,15 +39,57 @@ export default function DirectoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState<keyof Voter | 'assignedAgentName'>('name');
   const [statusFilter, setStatusFilter] = useState<VoterStatus | 'All'>('All');
-  const [divisionFilter, setDivisionFilter] = useState<string>('Unassigned');
+  const [divisionFilter, setDivisionFilter] = useState<string>(''); // Default to empty (none selected)
   const [landmarkFilter, setLandmarkFilter] = useState<string>('All');
   const [communityFilter, setCommunityFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
   
-  const votersQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return query(collection(firestore, 'voters'));
+  const [availableDivisions, setAvailableDivisions] = useState<string[]>([]);
+  const [isLoadingDivisions, setIsLoadingDivisions] = useState(false);
+
+  // Fetch unique divisions once on mount to populate the dropdown
+  useEffect(() => {
+    if (!firestore || !user) return;
+
+    const fetchDivisions = async () => {
+      setIsLoadingDivisions(true);
+      try {
+        const votersRef = collection(firestore, 'voters');
+        const snapshot = await getDocs(votersRef);
+        const divisions = new Set<string>();
+        snapshot.forEach(doc => {
+          const d = doc.data().division;
+          if (d && d.trim() !== '') {
+            divisions.add(d);
+          }
+        });
+        setAvailableDivisions(Array.from(divisions).sort());
+      } catch (error) {
+        console.error("Error fetching unique divisions:", error);
+      } finally {
+        setIsLoadingDivisions(false);
+      }
+    };
+
+    fetchDivisions();
   }, [firestore, user]);
+
+  // Main Voter Query - only active when a division is selected
+  const votersQuery = useMemoFirebase(() => {
+    if (!firestore || !user || !divisionFilter) return null;
+    
+    const votersRef = collection(firestore, 'voters');
+    
+    // For specific divisions, use a server-side filter
+    if (divisionFilter !== 'Unassigned') {
+        return query(votersRef, where('division', '==', divisionFilter));
+    }
+    
+    // For 'Unassigned', Firestore doesn't support "is missing" queries easily.
+    // In this specific case, we fetch all and filter client-side, 
+    // but ideally we'd use a sentinel value like "None" in the database.
+    return query(votersRef); 
+  }, [firestore, user, divisionFilter]);
 
   const { data: voters, isLoading: votersLoading } = useCollection<Voter>(votersQuery);
 
@@ -82,15 +123,9 @@ export default function DirectoryPage() {
       });
       router.push('/my-voters');
     }
-}, [isUserLoading, isRoleLoading, user, role, agentProfile, router, toast]);
+  }, [isUserLoading, isRoleLoading, user, role, agentProfile, router, toast]);
 
   const isAdmin = role === 'admin' || role === 'superadmin';
-
-  const uniqueDivisions = useMemo(() => {
-    if (!voters) return [];
-    const divisions = new Set(voters.map(v => v.division).filter((d): d is string => !!d));
-    return Array.from(divisions).sort();
-  }, [voters]);
 
   const uniqueLandmarks = useMemo(() => {
     if (!voters) return [];
@@ -100,20 +135,19 @@ export default function DirectoryPage() {
 
   const uniqueCommunities = useMemo(() => {
     if (!voters) return [];
-    const communities = new Set(voters.map(v => v.community).filter((c): d is string => !!c));
+    const communities = new Set(voters.map(v => v.community).filter((c): c is string => !!c));
     return Array.from(communities).sort();
   }, [voters]);
 
   const filteredVoters = useMemo(() => {
-    if (!voters) return [];
+    if (!voters && divisionFilter) return [];
+    if (!divisionFilter) return [];
     
-    let filtered = voters;
+    let filtered = voters || [];
     
-    // 1. Filter by division (Mandatory - No 'All' option)
+    // 1. Client-side Unassigned filter (if needed)
     if (divisionFilter === 'Unassigned') {
       filtered = filtered.filter(voter => !voter.division || voter.division.trim() === '');
-    } else {
-      filtered = filtered.filter(voter => voter.division === divisionFilter);
     }
 
     // 2. Filter by status
@@ -239,7 +273,7 @@ export default function DirectoryPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'voters-export.csv');
+    link.setAttribute('download', `voters-${divisionFilter || 'export'}.csv`);
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
@@ -272,7 +306,7 @@ export default function DirectoryPage() {
     printWindow.document.write(`
       <html>
         <head>
-          <title>Voter List</title>
+          <title>Voter List - ${divisionFilter}</title>
           <style>
             body { font-family: sans-serif; -webkit-print-color-adjust: exact; }
             table { width: 100%; border-collapse: collapse; font-size: 10px; }
@@ -285,7 +319,7 @@ export default function DirectoryPage() {
           </style>
         </head>
         <body>
-          <h2>Voter List (${filteredVoters.length} records)</h2>
+          <h2>Voter List - Division: ${divisionFilter} (${filteredVoters.length} records)</h2>
           <button id="print-button" onclick="window.print()">Print</button>
           <table>
             <thead>
@@ -321,27 +355,34 @@ export default function DirectoryPage() {
   return (
     <div className="container mx-auto p-4 md:p-8">
       <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
-        <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
-          Voter Directory ({filteredVoters.length})
-        </h1>
+        <div>
+            <h1 className="text-3xl md:text-4xl font-headline font-bold text-foreground">
+            Voter Directory
+            </h1>
+            {divisionFilter && (
+                <p className='text-muted-foreground'>
+                    Showing {filteredVoters.length} voters in {divisionFilter === 'Unassigned' ? 'Unassigned Division' : `Division ${divisionFilter}`}
+                </p>
+            )}
+        </div>
         <div className='flex gap-2 items-center flex-wrap'>
-            {isAdmin && (
+            <Select value={divisionFilter} onValueChange={(value) => {
+                setDivisionFilter(value);
+                setCurrentPage(1);
+            }}>
+                <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder={isLoadingDivisions ? "Loading divisions..." : "Select Division *"} />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Unassigned">Unassigned Division</SelectItem>
+                    {availableDivisions.map(division => (
+                        <SelectItem key={division} value={division}>{division}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+
+            {isAdmin && divisionFilter && (
                 <>
-                    <Select value={divisionFilter} onValueChange={(value) => {
-                        setDivisionFilter(value);
-                        setCurrentPage(1);
-                    }}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Select Division" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Unassigned">Unassigned Division</SelectItem>
-                            {uniqueDivisions.map(division => (
-                                <SelectItem key={division} value={division}>{division}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    
                     <Select value={statusFilter} onValueChange={(value) => {
                         setStatusFilter(value as VoterStatus | 'All');
                         setCurrentPage(1);
@@ -390,34 +431,40 @@ export default function DirectoryPage() {
                     </Select>
                 </>
             )}
-            <Select value={searchField} onValueChange={(value) => {
-              setSearchField(value as keyof Voter | 'assignedAgentName');
-              setSearchTerm('');
-              setCurrentPage(1);
-            }}>
-                <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="Search by" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="name">Name</SelectItem>
-                    <SelectItem value="partNo">Part No.</SelectItem>
-                    <SelectItem value="serialNo">Serial No.</SelectItem>
-                    <SelectItem value="epicId">Voter ID</SelectItem>
-                    <SelectItem value="phone">Phone</SelectItem>
-                    <SelectItem value="address">Address</SelectItem>
-                    <SelectItem value="assignedAgentName">Assigned Agent</SelectItem>
-                </SelectContent>
-            </Select>
-            <Input
-              placeholder={`Search by ${searchField}...`}
-              className="max-w-xs"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-            {isAdmin && (
+            
+            {divisionFilter && (
+                <div className='flex gap-2'>
+                    <Select value={searchField} onValueChange={(value) => {
+                    setSearchField(value as keyof Voter | 'assignedAgentName');
+                    setSearchTerm('');
+                    setCurrentPage(1);
+                    }}>
+                        <SelectTrigger className="w-[140px]">
+                            <SelectValue placeholder="Search by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="name">Name</SelectItem>
+                            <SelectItem value="partNo">Part No.</SelectItem>
+                            <SelectItem value="serialNo">Serial No.</SelectItem>
+                            <SelectItem value="epicId">Voter ID</SelectItem>
+                            <SelectItem value="phone">Phone</SelectItem>
+                            <SelectItem value="address">Address</SelectItem>
+                            <SelectItem value="assignedAgentName">Assigned Agent</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Input
+                    placeholder={`Search by ${searchField}...`}
+                    className="max-w-xs"
+                    value={searchTerm}
+                    onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        setCurrentPage(1);
+                    }}
+                    />
+                </div>
+            )}
+
+            {isAdmin && divisionFilter && (
                 <>
                     <Button variant="outline" onClick={handleExport} disabled={filteredVoters.length === 0}>
                         <Download className="mr-2" />
@@ -435,13 +482,24 @@ export default function DirectoryPage() {
         </div>
       </div>
 
-      {votersLoading || agentsLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <p>Loading directory...</p>
+      {!divisionFilter ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-card/80 py-32 text-center mt-8">
+            <Search className="h-16 w-16 text-muted-foreground/50 mb-4" />
+            <h3 className="text-2xl font-semibold text-foreground">
+              Select a Division to Start
+            </h3>
+            <p className="mt-2 text-muted-foreground max-w-sm">
+              To save data and improve performance, please pick a division from the dropdown above to load the voter list.
+            </p>
+        </div>
+      ) : votersLoading || agentsLoading ? (
+        <div className="flex flex-col items-center justify-center h-64 gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Loading voters for Division: {divisionFilter}...</p>
         </div>
       ) : paginatedVoters.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-8">
             {paginatedVoters.map((voter) => (
               <VoterCard 
                 key={voter.id} 
@@ -459,7 +517,7 @@ export default function DirectoryPage() {
             >
               Previous
             </Button>
-            <span>
+            <span className="text-sm font-medium">
               Page {currentPage} of {totalPages}
             </span>
             <Button
@@ -477,7 +535,7 @@ export default function DirectoryPage() {
               No Voters Found
             </h3>
             <p className="mt-2 text-muted-foreground max-w-sm">
-              There are no voters that match your current filters. Try selecting a different division or adjusting your filter settings.
+              There are no voters that match your current filters in {divisionFilter === 'Unassigned' ? 'the unassigned category' : `Division ${divisionFilter}`}.
             </p>
           </div>
       )}
